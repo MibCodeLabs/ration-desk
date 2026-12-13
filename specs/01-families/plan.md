@@ -41,13 +41,13 @@ The full CNIC is kept only for lookup and masking. `getFamilies` returns the sav
 | createRationDesk(saved?) | saved `DeskData` or nothing | `RationDesk` with its own copy of families and areas | R7, A1 |
 | registerFamily(input) | `FamilyInput` | `Result<{ status }>` | R1, R2, R3, R4, R5, R6, R7, R8, R10, R3 note, R4 note |
 | getFamily(cnic) | CNIC string | `Family` or `undefined` | R7, R10-a |
-| getFamilies() (proposed) | none | `Family[]` | R9-b, R9-d, E1-b |
-| correctFamily(cnic, input) (proposed) | current CNIC and `FamilyInput` | `Result<{ status }>` | E1, E2, E3 |
-| addArea(name) (proposed) | area name | `Result` | A2, A3 |
-| getAreas() (proposed) | none | `string[]` in saved order | A1, A4 |
+| getFamilies() | none | `Family[]` | R9-b, R9-d, E1-b |
+| correctFamily(cnic, input) | current CNIC and `FamilyInput` | `Result<{ status }>` | E1, E2, E3 |
+| addArea(name) | area name | `Result` | A2, A3 |
+| getAreas() | none | `string[]` in saved order | A1, A4 |
 | toFamilyView(family) (in app/families/family-view.ts) | `Family` | `{ name, maskedCnic, phone, area, members, income, status }` | R9-b, R9-d |
 
-"Proposed" means the name and signature are not in `lib/ration-desk.ts` today. Task 1 must get lead approval and update the contract type and comment before they are added; the existing names and signatures stay unchanged. `addStock`, `getStock`, `getLowStockItems`, `distribute` and `getMonthlyReport` belong to Features 2–4; Feature 1 must agree with the lead what `createRationDesk` returns for them until those features are built.
+The lead approved these four names and signatures at task 1, so they are in the `RationDesk` type; the existing names and signatures are unchanged. `addStock`, `getStock`, `getLowStockItems`, `distribute` and `getMonthlyReport` belong to Features 2–4: until then `createRationDesk` returns explicit "Not built yet" stubs for them, so nothing pretends to work. Status values in code are `"eligible"`, `"review"` and `"not_eligible"`; the screens show "not eligible".
 
 ## 5. Screens
 - **Families:** a form with name, CNIC, phone, area (dropdown from `getAreas`), members and income. Register shows the returned status (`eligible`, `review` or `not eligible`) or one clear error message. The list shows the masked CNIC, full phone, area, members, income and status. A Correct action opens the same form, and saving recalculates the status.
@@ -135,8 +135,8 @@ The full CNIC is kept only for lookup and masking. `getFamilies` returns the sav
 E3-a is written and checked in Feature 3, because it needs ration and report data that this feature does not have. It is listed here so the criterion is not lost.
 
 ## 7. Risks
-- **Missing contract methods:** E1–E2 and A1–A4 cannot be implemented with today's `RationDesk` type. Task 1 must settle `correctFamily`, `getFamilies`, `addArea` and `getAreas` with the lead before coding; until then the plan is blocked for those criteria.
-- **Out-of-scope methods:** `createRationDesk` must return the whole `RationDesk` type, but stock, distribution and report logic belong to later features. Confirm the agreed interim behaviour in task 1 so Feature 1 does not silently implement Features 2–4.
+- **Contract methods (settled in task 1):** E1–E2 and A1–A4 need `correctFamily`, `getFamilies`, `addArea` and `getAreas`. The lead approved them in task 1, so they are in the `RationDesk` type and no longer block the plan.
+- **Out-of-scope methods (settled in task 1):** `createRationDesk` returns the whole `RationDesk` type, but stock, distribution and report logic belong to later features. The agreed interim behaviour is an explicit "Not built yet" stub for each, so Feature 1 does not silently implement Features 2–4.
 - **CNIC leak:** a list component could render `family.cnic` by mistake. Keep the list's input type free of the full CNIC; tests R9-b and R9-c, plus code review, catch a leak.
 - **Rounding:** using `Math.round` would move 8000.33 or 12000.25 into the wrong band. Compare the exact quotient; tests R8-a to R8-l cover both limits and non-whole quotients.
 - **Message order:** validation must follow name, CNIC, phone, area, members, income, duplicate CNIC, duplicate phone in one pipeline. Tests R10-b, R10-c and the duplicate-order test catch a wrong order.

@@ -42,9 +42,24 @@ export type MonthlyReport = {
 /** All saved data. The page saves this (for example in localStorage) and gives it back next time. */
 export type DeskData = unknown;
 
+/**
+ * A desk: the Feature 1 contract plus the methods for later features.
+ *
+ * Feature 1 owns registerFamily, getFamily, getFamilies, correctFamily,
+ * getAreas and addArea. addStock, getStock, getLowStockItems, distribute and
+ * getMonthlyReport belong to Features 2-4: until those features are built they
+ * are explicit "Not built yet" stubs, so nothing pretends to work.
+ *
+ * Status values in code are "eligible", "review" and "not_eligible"; the
+ * screens show "not eligible".
+ */
 export type RationDesk = {
   registerFamily(input: FamilyInput): Result<{ status: Status }>;
   getFamily(cnic: string): Family | undefined;
+  getFamilies(): Family[];
+  correctFamily(cnic: string, input: FamilyInput): Result<{ status: Status }>;
+  addArea(name: string): Result;
+  getAreas(): string[];
   addStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
   getLowStockItems(): Item[];
