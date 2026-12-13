@@ -134,6 +134,10 @@ function checkFamily(
     return { ok: false, error: "Area must be one of this desk's areas" };
   }
 
+  if (!Number.isInteger(input.members) || input.members < 1 || input.members > 20) {
+    return { ok: false, error: "Members must be a whole number from 1 to 20" };
+  }
+
   const duplicateCnic = state.families.some(
     (family) => family.cnic === input.cnic && family.cnic !== options.ownCnic,
   );
