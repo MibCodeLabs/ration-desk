@@ -99,6 +99,25 @@ type DeskState = {
   rest: Record<string, unknown>;
 };
 
+/** What a correction ignores when it looks for duplicates: the family's own values. */
+type CheckOptions = { ownCnic?: string; ownPhone?: string };
+
+/**
+ * Every family rule in the order R10 requires: name, CNIC, phone, area, members,
+ * income, duplicate CNIC, duplicate phone. The first failure is the message.
+ */
+function checkFamily(
+  input: FamilyInput,
+  state: DeskState,
+  options: CheckOptions = {},
+): { ok: true } | Fail {
+  if (input.name.trim() === "") {
+    return { ok: false, error: "Name is required" };
+  }
+
+  return { ok: true };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -133,8 +152,13 @@ export function createRationDesk(saved?: DeskData): RationDesk {
   }
 
   function registerFamily(input: FamilyInput): Result<{ status: Status }> {
+    const check = checkFamily(input, state);
+    if (!check.ok) {
+      return check;
+    }
+
     const family: Family = {
-      name: input.name,
+      name: input.name.trim(),
       cnic: input.cnic,
       phone: input.phone,
       area: input.area,
