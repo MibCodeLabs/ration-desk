@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createRationDesk, maskCnic } from "@/lib/ration-desk";
+import { toFamilyView } from "@/app/families/family-view";
 import type { Family, FamilyInput, Result, Status } from "@/lib/ration-desk";
 
 /**
@@ -790,5 +791,30 @@ describe("A4: added areas are usable", () => {
     expectSuccess(desk.addArea("Baldia"));
 
     expect(desk.getFamily(input.cnic)?.area).toBe("Orangi");
+  });
+});
+
+describe("R9: the list view from toFamilyView", () => {
+  it("R9-b: toFamilyView masks the CNIC and never contains the full one", () => {
+    const desk = makeDesk();
+    const input = makeFamily({ cnic: "42101-1234567-1" });
+    save(desk, input);
+
+    const view = toFamilyView(desk.getFamilies()[0]);
+
+    expect(view.maskedCnic).toBe("42101-*******-1");
+    expect(JSON.stringify(view)).not.toContain("42101-1234567-1");
+    expect(view).not.toHaveProperty("cnic");
+  });
+
+  it("R9-d: toFamilyView keeps the phone in full", () => {
+    const desk = makeDesk();
+    const input = makeFamily({ phone: "03001234567" });
+    save(desk, input);
+
+    const view = toFamilyView(desk.getFamilies()[0]);
+
+    expect(view.phone).toBe("03001234567");
+    expect(JSON.stringify(view)).toContain("03001234567");
   });
 });
