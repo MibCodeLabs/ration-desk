@@ -221,11 +221,43 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return family ? { ...family } : undefined;
   }
 
+  function correctFamily(
+    cnic: string,
+    input: FamilyInput,
+  ): Result<{ status: Status }> {
+    const index = state.families.findIndex((family) => family.cnic === cnic);
+    if (index === -1) {
+      return { ok: false, error: "No family is registered with this CNIC" };
+    }
+
+    const check = checkFamily(input, state, {
+      ownCnic: cnic,
+      ownPhone: state.families[index].phone,
+    });
+    if (!check.ok) {
+      return check;
+    }
+
+    const family: Family = {
+      name: input.name.trim(),
+      cnic: input.cnic,
+      phone: input.phone,
+      area: input.area.trim(),
+      members: input.members,
+      income: input.income,
+      status: statusFor(input.members, input.income),
+    };
+
+    state.families[index] = family;
+
+    return { ok: true, status: family.status };
+  }
+
   return {
     registerFamily,
     getFamily,
     getFamilies: () => state.families.map((family) => ({ ...family })),
-    correctFamily: notBuilt,
+    correctFamily,
     addArea: notBuilt,
     getAreas: () => [...state.areas],
     addStock: notBuilt,
