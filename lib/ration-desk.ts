@@ -138,6 +138,13 @@ function checkFamily(
     return { ok: false, error: "Members must be a whole number from 1 to 20" };
   }
 
+  if (!Number.isInteger(input.income) || input.income < 0) {
+    return {
+      ok: false,
+      error: "Income must be a whole number of rupees, zero or more",
+    };
+  }
+
   const duplicateCnic = state.families.some(
     (family) => family.cnic === input.cnic && family.cnic !== options.ownCnic,
   );
