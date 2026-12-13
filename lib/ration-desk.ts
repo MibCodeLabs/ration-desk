@@ -253,12 +253,27 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return { ok: true, status: family.status };
   }
 
+  function addArea(name: string): Result {
+    const area = name.trim();
+
+    if (area === "") {
+      return { ok: false, error: "Area name is required" };
+    }
+    if (state.areas.includes(area)) {
+      return { ok: false, error: "This area already exists" };
+    }
+
+    state.areas.push(area);
+
+    return { ok: true };
+  }
+
   return {
     registerFamily,
     getFamily,
     getFamilies: () => state.families.map((family) => ({ ...family })),
     correctFamily,
-    addArea: notBuilt,
+    addArea,
     getAreas: () => [...state.areas],
     addStock: notBuilt,
     getStock: notBuilt,
