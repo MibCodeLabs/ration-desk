@@ -5,7 +5,7 @@ import type { FormEvent } from "react";
 import { loadDesk, saveDesk } from "@/app/desk-storage";
 import { STATUS_LABEL } from "@/app/families/status-label";
 import { toFamilyView } from "@/app/families/family-view";
-import type { FamilyInput, RationDesk } from "@/lib/ration-desk";
+import type { Family, FamilyInput, RationDesk } from "@/lib/ration-desk";
 
 type FormValues = {
   name: string;
@@ -45,6 +45,9 @@ function toInput(values: FormValues): FamilyInput {
 export default function FamiliesPage() {
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
+  const [correcting, setCorrecting] = useState<{ cnic: string; maskedCnic: string } | null>(
+    null,
+  );
   const [message, setMessage] = useState<Message | null>(null);
   const [, refresh] = useState(0);
 
@@ -73,7 +76,15 @@ export default function FamiliesPage() {
       return;
     }
 
-    const result = desk.registerFamily(toInput(values));
+    const input: FamilyInput = {
+      ...toInput(values),
+      cnic:
+        correcting && values.cnic.trim() === "" ? correcting.cnic : values.cnic,
+    };
+
+    const result = correcting
+      ? desk.correctFamily(correcting.cnic, input)
+      : desk.registerFamily(input);
 
     if (!result.ok) {
       setMessage({ ok: false, text: result.error });
@@ -81,12 +92,37 @@ export default function FamiliesPage() {
     }
 
     saveDesk(desk);
+    setCorrecting(null);
     setValues({ ...EMPTY_FORM, area: values.area });
     setMessage({
       ok: true,
-      text: `Family saved. Status: ${STATUS_LABEL[result.status]}`,
+      text: `${correcting ? "Family updated" : "Family saved"}. Status: ${
+        STATUS_LABEL[result.status]
+      }`,
     });
     refresh((count) => count + 1);
+  }
+
+  function startCorrection(family: Family) {
+    setCorrecting({
+      cnic: family.cnic,
+      maskedCnic: toFamilyView(family).maskedCnic,
+    });
+    setValues({
+      name: family.name,
+      cnic: "",
+      phone: family.phone,
+      area: family.area,
+      members: String(family.members),
+      income: String(family.income),
+    });
+    setMessage(null);
+  }
+
+  function cancelCorrection() {
+    setCorrecting(null);
+    setValues({ ...EMPTY_FORM, area: desk?.getAreas()[0] ?? "" });
+    setMessage(null);
   }
 
   return (
@@ -94,6 +130,12 @@ export default function FamiliesPage() {
       <h1>Families</h1>
 
       <form onSubmit={submit}>
+        <h2>{correcting ? "Correct a family" : "Register a family"}</h2>
+        {correcting ? (
+          <p>
+            Correcting {correcting.maskedCnic}. Leave the CNIC blank to keep it.
+          </p>
+        ) : null}
         <p>
           <label>
             Head of family
@@ -110,7 +152,11 @@ export default function FamiliesPage() {
             <br />
             <input
               value={values.cnic}
-              placeholder="42101-1234567-1"
+              placeholder={
+                correcting
+                  ? `blank keeps ${correcting.maskedCnic}`
+                  : "42101-1234567-1"
+              }
               onChange={(event) => update("cnic", event.target.value)}
             />
           </label>
@@ -165,7 +211,14 @@ export default function FamiliesPage() {
           </label>
         </p>
         <p>
-          <button type="submit">Save family</button>
+          <button type="submit">
+            {correcting ? "Save correction" : "Save family"}
+          </button>
+          {correcting ? (
+            <button type="button" onClick={cancelCorrection}>
+              Cancel
+            </button>
+          ) : null}
         </p>
       </form>
 
@@ -190,6 +243,7 @@ export default function FamiliesPage() {
                 <th>Members</th>
                 <th>Income</th>
                 <th>Status</th>
+                <th> </th>
               </tr>
             </thead>
             <tbody>
@@ -205,6 +259,11 @@ export default function FamiliesPage() {
                     <td>{view.members}</td>
                     <td>{view.income}</td>
                     <td>{STATUS_LABEL[view.status]}</td>
+                    <td>
+                      <button type="button" onClick={() => startCorrection(family)}>
+                        Correct
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
