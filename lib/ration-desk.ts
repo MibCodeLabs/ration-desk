@@ -115,6 +115,13 @@ function checkFamily(
     return { ok: false, error: "Name is required" };
   }
 
+  if (!/^\d{5}-\d{7}-\d$/.test(input.cnic)) {
+    return {
+      ok: false,
+      error: "CNIC must be 5 digits, a dash, 7 digits, a dash and 1 digit",
+    };
+  }
+
   return { ok: true };
 }
 
