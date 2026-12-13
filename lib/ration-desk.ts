@@ -122,6 +122,13 @@ function checkFamily(
     };
   }
 
+  if (!/^03\d{9}$/.test(input.phone)) {
+    return {
+      ok: false,
+      error: "Phone must be 11 digits and start with 03",
+    };
+  }
+
   return { ok: true };
 }
 
