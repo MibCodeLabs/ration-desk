@@ -1,9 +1,39 @@
-# Tasks: (feature name)
+# Tasks: Families
 
-- Plan: specs/(folder)/plan.md
+- Plan: specs/01-families/plan.md
 
-> Each task takes 30 minutes or less. Write tests before code. Tick [x] only when the check passes.
+> Use made-up sample data only. Unless a test is about duplicates, give each family a valid unique CNIC, a valid unique phone and a pre-loaded area, so earlier tests stay green when later rules are added.
 
-- [ ] 1 (R_): ... | Files: ... | Done when: ...
-- [ ] 2 (R_): ... | Files: ... | Done when: ...
-- [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+- [ ] 1 (E1–E3, A1–A4): Get the contract additions approved: `correctFamily`, `getFamilies`, `addArea`, `getAreas`, and the Feature 1 scope for the stock, distribution and report methods | Files: lib/ration-desk.ts (contract type and comment only), specs/01-families/plan.md | Done when: the lead approves the names and signatures in writing and the contract type and comment list them; no behaviour is implemented.
+- [ ] 2 (R9, A1): Write the failing tests for `maskCnic` and a fresh desk's area list | Files: tests/01-families.test.ts | Done when: `npm test` runs the two tests and they fail because the functions are not built, not because of syntax or import errors.
+- [ ] 3 (R9, A1): Build `maskCnic`, the per-desk storage in `createRationDesk`, and the `getAreas` and `getFamilies` accessors; wire the approved methods as explicit not-built stubs | Files: lib/ration-desk.ts | Done when: task 2 tests pass, tests/setup.test.ts still passes, and two desks created separately do not share their stored arrays.
+- [ ] 4 (R8, R6-a, R1-a): Write the failing tests for the first six status boundaries, income 0 and a fully valid family | Files: tests/01-families.test.ts | Done when: all eight tests fail because registration and status calculation are not built.
+- [ ] 5 (R8, R10-d): Write the failing tests for the last six status boundaries and a valid family saved exactly once | Files: tests/01-families.test.ts | Done when: all seven tests fail for the missing status and registration behaviour.
+- [ ] 6 (R1, R8, R10): Build `registerFamily` and `getFamily` with the exact income-per-person status and save the family once on success | Files: lib/ration-desk.ts | Done when: tasks 4 and 5 tests pass, including 8000 and 12000 staying in the lower band.
+- [ ] 7 (R1, R10-b): Write the failing tests for a blank name, a name with spaces, and the name being reported before members | Files: tests/01-families.test.ts | Done when: the three tests fail for the missing name rule.
+- [ ] 8 (R1, R10): Build the name rule: required after trimming, stored trimmed, checked first | Files: lib/ration-desk.ts | Done when: task 7 tests pass and the task 4 and 5 tests stay green.
+- [ ] 9 (R2): Write the failing tests for all eight CNIC formats | Files: tests/01-families.test.ts | Done when: the eight tests fail because the CNIC rule is missing.
+- [ ] 10 (R2): Build the exact 5-7-1 CNIC check with dashes required | Files: lib/ration-desk.ts | Done when: task 9 tests pass.
+- [ ] 11 (R3, R10-a): Write the failing tests for the five phone formats and the no-save rule for an invalid phone | Files: tests/01-families.test.ts | Done when: the six tests fail for the missing phone rule.
+- [ ] 12 (R3, R10): Build the phone rule: 11 digits starting with 03 and no other characters, refused before saving | Files: lib/ration-desk.ts | Done when: task 11 tests pass and the family cannot be looked up after the refusal.
+- [ ] 13 (R3, R7, R9-c, R10): Write the failing tests for a duplicate phone, a different phone, a duplicate CNIC on one desk, a different CNIC, a duplicate CNIC across two desks, the no-CNIC duplicate message, and duplicate CNIC being checked before duplicate phone | Files: tests/01-families.test.ts | Done when: the seven tests fail for the missing duplicate rules.
+- [ ] 14 (R3, R7, R9, R10): Build the per-desk duplicate checks for CNIC and phone, with the exact phone message and duplicate CNIC checked first | Files: lib/ration-desk.ts | Done when: task 13 tests pass and the first family keeps its original values.
+- [ ] 15 (R4, R10-c): Write the failing tests for the five pre-loaded areas, `orangi`, an unadded area, and area being reported before a duplicate phone | Files: tests/01-families.test.ts | Done when: the six tests fail for the missing area rule.
+- [ ] 16 (R4, R10): Build the area rule against the desk's current area list, matched exactly after trimming the input | Files: lib/ration-desk.ts | Done when: task 15 tests pass.
+- [ ] 17 (R5): Write the failing tests for 0, 1, 2, 4.5, 19, 20 and 21 members | Files: tests/01-families.test.ts | Done when: the seven tests fail for the missing members rule.
+- [ ] 18 (R5): Build the whole-number 1 to 20 members check | Files: lib/ration-desk.ts | Done when: task 17 tests pass.
+- [ ] 19 (R6): Write the failing tests for income 1, 25000, 25000.5 and -1 | Files: tests/01-families.test.ts | Done when: the four tests fail for the missing income rule.
+- [ ] 20 (R6): Build the income rule: whole rupees, zero allowed, negatives refused, no upper limit | Files: lib/ration-desk.ts | Done when: task 19 tests pass.
+- [ ] 21 (R9): Write the failing tests for the masked family list view and the full phone in that view | Files: tests/01-families.test.ts, app/families/family-view.ts (not-built stub only) | Done when: the two tests run and fail on the stub's "Not built yet", not on an import or syntax error.
+- [ ] 22 (R9): Build `toFamilyView` so the list receives only `maskedCnic` and the full phone | Files: app/families/family-view.ts | Done when: task 21 tests pass and no list view value contains a full CNIC.
+- [ ] 23 (E1, E2): Write the failing tests for status recalculation, two corrections keeping the last values, a correction to another family's CNIC, a correction keeping its own CNIC, and a correction to another family's phone | Files: tests/01-families.test.ts | Done when: the five tests fail because `correctFamily` is missing.
+- [ ] 24 (E1, E2): Build `correctFamily` with the registration checks, self-exclusion for its own CNIC and phone, status recalculation, and replacement of the saved record | Files: lib/ration-desk.ts | Done when: task 23 tests pass and the family count does not change.
+- [ ] 25 (A2, A3): Write the failing tests for adding Baldia, a blank area, a duplicate area, a duplicate with spaces, and the near-duplicate Orangii | Files: tests/01-families.test.ts | Done when: the five tests fail because `addArea` is missing.
+- [ ] 26 (A4, R4-e): Write the failing tests for using a newly added area in registration and for an existing family keeping its area | Files: tests/01-families.test.ts | Done when: the three tests fail for the missing add-area rule.
+- [ ] 27 (A1–A4): Build `addArea` and complete `getAreas`: trim, refuse blank, refuse duplicates, append new areas and keep order | Files: lib/ration-desk.ts | Done when: tasks 25 and 26 tests pass and a fresh desk still lists the five areas in order.
+- [ ] 28 (R1–R10): Build the Families register form with the area dropdown and one status or error message | Files: app/families/page.tsx | Done when: manual check: a valid family shows its status, an invalid one shows one message, and the dropdown lists the areas from `getAreas`.
+- [ ] 29 (R9): Build the family list on the Families screen with the masked CNIC and full phone | Files: app/families/page.tsx | Done when: manual check: a saved family is listed, no full CNIC is visible, and the phone is shown in full.
+- [ ] 30 (E1, E2): Build the correction form on the Families screen | Files: app/families/page.tsx | Done when: manual check: correcting a family updates its values and status and keeps one record.
+- [ ] 31 (A2–A4): Build the Areas screen | Files: app/areas/page.tsx | Done when: manual check: the five areas appear in order, Baldia can be added, and blank and duplicate messages show.
+- [ ] 32 (R1–R10, E1–E3, A1–A4): Add the home links to both screens | Files: app/page.tsx | Done when: the Families and Areas screens both open from the home page.
+- [ ] Last (R1–R10, E1–E3, A1–A4): Run `npm test` and `npm run build`, set the spec status to Done | Files: specs/01-families/spec.md (status only) | Done when: both are green, tasks 1–32 are ticked, and the PR description records E3-a as deferred to Feature 3.
