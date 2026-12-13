@@ -12,6 +12,8 @@ Put every family and area rule in pure functions in `lib/ration-desk.ts` and ret
 | tests/01-families.test.ts | new | one test per acceptance criterion R1–R10, E1–E2 and A1–A4; E3-a is in Feature 3 |
 | app/families/page.tsx | new | register, correct and list families |
 | app/families/family-view.ts | new | pure formatter that masks the CNIC for the family list |
+| app/families/status-label.ts | new | the screen wording for each status, so the list and messages say "not eligible" |
+| app/desk-storage.ts | new | saves the desk between visits and loads it back; the only storage code, outside lib/ |
 | app/areas/page.tsx | new | Areas step: list and add areas |
 | app/page.tsx | changed | links to the Families and Areas screens |
 
@@ -50,9 +52,10 @@ The full CNIC is kept only for lookup and masking. `getFamilies` returns the sav
 The lead approved these four names and signatures at task 1, so they are in the `RationDesk` type; the existing names and signatures are unchanged. `addStock`, `getStock`, `getLowStockItems`, `distribute` and `getMonthlyReport` belong to Features 2–4: until then `createRationDesk` returns explicit "Not built yet" stubs for them, so nothing pretends to work. Status values in code are `"eligible"`, `"review"` and `"not_eligible"`; the screens show "not eligible".
 
 ## 5. Screens
-- **Families:** a form with name, CNIC, phone, area (dropdown from `getAreas`), members and income. Register shows the returned status (`eligible`, `review` or `not eligible`) or one clear error message. The list shows the masked CNIC, full phone, area, members, income and status. A Correct action opens the same form, and saving recalculates the status.
+- **Families:** a form with name, CNIC, phone, area (dropdown from `getAreas`), members and income. Register shows the returned status (`eligible`, `review` or `not eligible`) or one clear error message. The list shows the masked CNIC, full phone, area, members, income and status. A Correct action opens the same form, and saving recalculates the status. The CNIC is never shown on screen: a correction keeps the saved CNIC when the field is left blank and only accepts a typed replacement.
 - **Areas:** the ordered area list and an input with an Add button. Blank and duplicate names show one message. A new area appears in the list and in the family form immediately.
 - **Home:** links to Families and Areas.
+- The desk is saved to `localStorage` between visits by `app/desk-storage.ts`, so both screens share one desk and a reload keeps the families. The rules file never touches storage.
 
 ## 6. Test plan
 | Test name | Checks criterion | Test file |
