@@ -129,6 +129,20 @@ function checkFamily(
     };
   }
 
+  const duplicateCnic = state.families.some(
+    (family) => family.cnic === input.cnic && family.cnic !== options.ownCnic,
+  );
+  if (duplicateCnic) {
+    return { ok: false, error: "This CNIC is already registered" };
+  }
+
+  const duplicatePhone = state.families.some(
+    (family) => family.phone === input.phone && family.phone !== options.ownPhone,
+  );
+  if (duplicatePhone) {
+    return { ok: false, error: "This phone number is already registered" };
+  }
+
   return { ok: true };
 }
 
