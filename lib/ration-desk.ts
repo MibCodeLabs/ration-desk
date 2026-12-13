@@ -129,6 +129,11 @@ function checkFamily(
     };
   }
 
+  const area = input.area.trim();
+  if (!state.areas.includes(area)) {
+    return { ok: false, error: "Area must be one of this desk's areas" };
+  }
+
   const duplicateCnic = state.families.some(
     (family) => family.cnic === input.cnic && family.cnic !== options.ownCnic,
   );
@@ -189,7 +194,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       name: input.name.trim(),
       cnic: input.cnic,
       phone: input.phone,
-      area: input.area,
+      area: input.area.trim(),
       members: input.members,
       income: input.income,
       status: statusFor(input.members, input.income),
