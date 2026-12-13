@@ -79,6 +79,19 @@ export function maskCnic(cnic: string): string {
   return "*******";
 }
 
+/** The status comes from income per person, using the exact quotient, never rounded. */
+function statusFor(members: number, income: number): Status {
+  const perPerson = income / members;
+
+  if (perPerson <= 8000) {
+    return "eligible";
+  }
+  if (perPerson <= 12000) {
+    return "review";
+  }
+  return "not_eligible";
+}
+
 type DeskState = {
   areas: string[];
   families: Family[];
@@ -119,9 +132,30 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     throw new Error("Not built yet");
   }
 
+  function registerFamily(input: FamilyInput): Result<{ status: Status }> {
+    const family: Family = {
+      name: input.name,
+      cnic: input.cnic,
+      phone: input.phone,
+      area: input.area,
+      members: input.members,
+      income: input.income,
+      status: statusFor(input.members, input.income),
+    };
+
+    state.families.push(family);
+
+    return { ok: true, status: family.status };
+  }
+
+  function getFamily(cnic: string): Family | undefined {
+    const family = state.families.find((saved) => saved.cnic === cnic);
+    return family ? { ...family } : undefined;
+  }
+
   return {
-    registerFamily: notBuilt,
-    getFamily: notBuilt,
+    registerFamily,
+    getFamily,
     getFamilies: () => state.families.map((family) => ({ ...family })),
     correctFamily: notBuilt,
     addArea: notBuilt,
