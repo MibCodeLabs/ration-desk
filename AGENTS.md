@@ -1,18 +1,18 @@
 # AGENTS.md: rules for AI in this project
 
-<!-- HOW TO FILL THIS FILE
-Write short, clear rules. AI reads this file before every task.
-Replace every "Write here" line. Look at the assignment, Part 6, for examples.
-Write rules about HOW to work. Do not write features here: features go in specs. -->
-
 ## 1. About the project
-<!-- 2 or 3 lines: what is this app, and who uses it? -->
-Write here
+Ration Desk manages family registration, eligibility, food stock, monthly distribution, and reports.
+
+It helps manage ration distribution for families while maintaining accurate records, eligibility rules, and stock information.
 
 ## 2. Tech and folders
-<!-- Which tools? Which folder holds what? -->
-- Next.js (App Router) with TypeScript. Tests with Vitest.
-- Write here: what goes in app/, lib/, tests/ and specs/
+- Next.js (App Router) with TypeScript.
+- Vitest for automated testing.
+- app/: UI, pages, layouts, and application components.
+- lib/: Business logic and application utilities.
+- lib/ration-desk.ts: Required business logic function contracts.
+- tests/: Automated tests for acceptance criteria.
+- specs/: Feature specifications, implementation plans, and task tracking.
 
 ## 3. Commands
 - Install: `npm install`
@@ -21,31 +21,92 @@ Write here
 - Check the build: `npm run build`
 
 ## 4. How we work
-<!-- The order AI must follow. Example: read the spec first, one task at a time, stop after each task. -->
-- Write here
+- Read AGENTS.md and all relevant specifications before starting.
+- Follow this workflow: spec → plan → tasks → tests → implementation.
+- Commit specifications, plans, and tasks before starting implementation.
+- Update documentation before changing requirements.
+- Ask for clarification whenever requirements are unclear.
+- Never run unfamiliar commands without approval.
+- Complete only one task at a time.
+- Do not begin another task until the current task is tested and reviewed.
+- Do not skip workflow steps.
+- If the specification, plan, tasks, and code disagree, stop and identify the conflict.
+- Never silently change an approved requirement.
+- Treat approved specifications as the source of truth for feature requirements.
+- Do not assume undocumented business rules.
 
 ## 5. Code rules
-<!-- Example: keep business rules in lib/ only. Small functions. Simple names. -->
-- Write here
+- Write clean, reusable, maintainable TypeScript.
+- Keep business logic in lib/ration-desk.ts and UI in app/.
+- Separate business logic, UI, and storage.
+- Each Ration Desk instance must maintain independent data.
+- Business functions must return data or results, never UI messages.
+- Preserve all existing function names, inputs, and outputs.
+- Do not introduce React, localStorage, or database code into lib/ration-desk.ts.
 
 ## 6. Testing rules
-<!-- Example: every rule in the spec has a test. Never delete or skip a test to make it pass. -->
-- Write here
+- Follow Test-Driven Development (TDD): write tests before implementation.
+- Cover all acceptance criteria, normal cases, invalid inputs, and boundary conditions.
+- Include requirement IDs in test names (e.g., R3-a).
+- Run npm test after every task.
+- Never delete, skip, weaken, or modify existing tests just to make them pass.
+- Never use .skip or .only in committed tests.
+- Never change expected test results simply to make implementation pass.
+- Every acceptance criterion must have at least one corresponding test.
+- Test normal cases, minimum limits, maximum limits, and invalid inputs where applicable.
+- Confirm that tests fail for the expected reason before implementing the feature.
 
 ## 7. Git rules
-<!-- Example: one branch per feature. Never push straight to main. Commit message style. -->
-- Write here
+- Keep main stable.
+- Never commit feature work directly to main.
+- Create one branch per feature.
+- Commit specifications, plans, and tasks before implementation.
+- Use meaningful commit messages.
+- Push feature branches and open pull requests.
+- Review changes and verify tests and builds before merging.
 
 ## 8. Safety and data
-<!-- Example: made-up data only. Never show a full CNIC. Ask before installing a package or deleting a file. -->
-- Write here
+- Never expose complete CNICs. Always use maskCnic() when displaying CNICs.
+- Never commit secrets or credentials.
+- Validate inputs before processing or saving.
+- Ask for approval before installing packages or deleting files.
+- Follow approved eligibility, stock, and distribution rules.
+- Never invent client requirements, eligibility thresholds, stock quantities, or distribution rules.
+- Use clearly identified sample data only for demonstrations and tests.
+- Never use real family CNICs, phone numbers, or personal information in test fixtures.
+- Never expose complete CNICs in logs, errors, reports, or UI.
+- Never store secrets, passwords, or credentials in source code.
+- Do not change eligibility or distribution rules without updating the specification first.
 
 ## 9. A task is done when
-<!-- Your checklist. Example: tests pass, build passes, tasks.md ticked. -->
-- Write here
+A task is complete only when:
+- All acceptance criteria for the task have corresponding passing tests.
+- No existing tests have been skipped or weakened.
+- No unfinished placeholders remain in the task's implementation.
+- The pull request describes the requirement IDs implemented.
+- Specifications, plans, and tasks have been committed.
+- Tests were written before implementation.
+- All tests pass.
+- npm run build succeeds.
+- Implementation matches the approved specifications.
+- Existing features and tests remain intact.
+- Task tracking is updated.
+- Changes have been reviewed through a pull request.
 
 ## 10. Function names (do not change)
-The lead's tests use these. They are written in `lib/ration-desk.ts`.
-- Keep every name, input and output in `lib/ration-desk.ts`. Build the insides only.
-- `lib/ration-desk.ts` holds the rules only. No React, no localStorage, no database code in it.
-- If a change card adds a new input, add it to `lib/ration-desk.ts` and to this list.
+The lead's tests use these functions in `lib/ration-desk.ts`.
+
+- Preserve all existing function names, inputs, and outputs.
+- Build the function implementations without changing their contracts.
+- Keep business rules in lib/ration-desk.ts. Do not add React, localStorage, or database code.
+- If a change card introduces a new requirement, document the proposed contract change first.
+- Obtain approval before adding new functions or changing existing function signatures.
+- Update the contract documentation after an approved change.
+
+## 11. Next.js instructions
+- Follow conventions for the installed Next.js version.
+- Consult official Next.js documentation when working on Next.js features.
+- Avoid deprecated APIs.
+- Do not modify framework-generated files unless necessary and approved.
+- Preserve auto-generated agent instruction blocks.
+- Follow relevant upgrade warnings from Next.js commands.
