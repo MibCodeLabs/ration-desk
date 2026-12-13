@@ -70,7 +70,42 @@ export type RationDesk = {
 
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  const match = /^(\d{5})-\d{7}-(\d)$/.exec(cnic);
+  if (match) {
+    return `${match[1]}-*******-${match[2]}`;
+  }
+  // Only a valid CNIC is ever saved, so the shape above always matches there.
+  // Anything else is hidden completely rather than shown.
+  return "*******";
+}
+
+type DeskState = {
+  areas: string[];
+  families: Family[];
+  /** Keys saved by later features, kept as they are so those features keep their data. */
+  rest: Record<string, unknown>;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/** A copy of everything a desk keeps, so no two desks share an array. */
+function readDeskState(saved: DeskData): DeskState {
+  const source = isRecord(saved) ? { ...saved } : {};
+  const areas = Array.isArray(source.areas)
+    ? source.areas.filter((area): area is string => typeof area === "string")
+    : [...AREAS];
+  const families = Array.isArray(source.families)
+    ? source.families
+        .filter(isRecord)
+        .map((family) => ({ ...family }) as unknown as Family)
+    : [];
+
+  delete source.areas;
+  delete source.families;
+
+  return { areas, families, rest: source };
 }
 
 /**
@@ -78,5 +113,28 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const state = readDeskState(saved);
+
+  function notBuilt(): never {
+    throw new Error("Not built yet");
+  }
+
+  return {
+    registerFamily: notBuilt,
+    getFamily: notBuilt,
+    getFamilies: () => state.families.map((family) => ({ ...family })),
+    correctFamily: notBuilt,
+    addArea: notBuilt,
+    getAreas: () => [...state.areas],
+    addStock: notBuilt,
+    getStock: notBuilt,
+    getLowStockItems: notBuilt,
+    distribute: notBuilt,
+    getMonthlyReport: notBuilt,
+    getData: () => ({
+      ...state.rest,
+      areas: [...state.areas],
+      families: state.families.map((family) => ({ ...family })),
+    }),
+  };
 }
