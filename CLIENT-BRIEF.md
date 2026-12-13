@@ -13,7 +13,9 @@ A simple web app for the desk, with 4 features. Build them in this order.
 - R1: Every family needs the name of the head of the family.
 - R2: CNIC must look like 42101-1234567-1 (5 digits, dash, 7 digits, dash, 1 digit).
 - R3: Phone must be 11 digits and start with 03, like 03001234567.
+  - **Added (client):** one phone number belongs to one family. A second family with the same phone is refused.
 - R4: Area must be one of: Naya Nazimabad, Orangi, Korangi, Lyari, Malir.
+  - **Added (client):** the five areas above are pre-loaded for every desk, and the desk can add more areas at any time, separately from family registration (see A1–A4).
 - R5: Family members: a whole number from 1 to 20.
 - R6: Monthly income of the whole family: a whole number of rupees.
 - R7: The same CNIC cannot be registered twice.
@@ -23,6 +25,17 @@ A simple web app for the desk, with 4 features. Build them in this order.
   - more than Rs 12,000: **not eligible**
 - R9: Never show the full CNIC on the screen. Show it like 42101-\*\*\*\*\*\*\*-1.
 - R10: If something is wrong, save nothing and show a clear message.
+
+### Feature 1 extra: correcting a family
+- E1: A family's name, CNIC, phone, area, members and income can be corrected after registration.
+- E2: A correction follows the same checks as registration. A new CNIC or phone that belongs to another family is refused.
+- E3: A correction never changes ration already given or a report already produced.
+
+### Feature 1 extra: areas
+- A1: The five areas in R4 are pre-loaded for every desk.
+- A2: A volunteer can add an area from a separate Areas screen, without registering a family.
+- A3: An area name must not be empty and must not repeat an existing area.
+- A4: A new area can be used for registration as soon as it is added.
 
 ### Feature 2: Stock
 - R11: We keep 5 items: flour (kg), rice (kg), sugar (kg), oil (litres), daal (kg). Stock starts at 0.
@@ -53,7 +66,10 @@ A simple web app for the desk, with 4 features. Build them in this order.
 - R26: Download the report as a CSV file.
 
 ## Not included in this version
-- Deleting or editing families
+- Deleting families
+<!-- Changed: "Deleting or editing families" replaced. Editing is now part of Feature 1 (E1–E3). Deleting is still not included. -->
+- Removing or renaming areas
+<!-- Added: areas can only be added (A2). -->
 - SMS or WhatsApp messages
 - Printing
 
@@ -62,3 +78,6 @@ Use only made-up names, CNICs and phone numbers. Never use real people's details
 
 ## Questions?
 Some details are missing on purpose. Ask us in the client meeting.
+
+## Change log
+- Client follow-up meeting. Phone number made unique (R3 note); areas made a managed list with a separate add-area step (R4 note, A1–A4); family correction added (E1–E3) and removed from "Not included". Everything else unchanged.

@@ -42,9 +42,24 @@ export type MonthlyReport = {
 /** All saved data. The page saves this (for example in localStorage) and gives it back next time. */
 export type DeskData = unknown;
 
+/**
+ * A desk: the Feature 1 contract plus the methods for later features.
+ *
+ * Feature 1 owns registerFamily, getFamily, getFamilies, correctFamily,
+ * getAreas and addArea. addStock, getStock, getLowStockItems, distribute and
+ * getMonthlyReport belong to Features 2-4: until those features are built they
+ * are explicit "Not built yet" stubs, so nothing pretends to work.
+ *
+ * Status values in code are "eligible", "review" and "not_eligible"; the
+ * screens show "not eligible".
+ */
 export type RationDesk = {
   registerFamily(input: FamilyInput): Result<{ status: Status }>;
   getFamily(cnic: string): Family | undefined;
+  getFamilies(): Family[];
+  correctFamily(cnic: string, input: FamilyInput): Result<{ status: Status }>;
+  addArea(name: string): Result;
+  getAreas(): string[];
   addStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
   getLowStockItems(): Item[];
@@ -55,7 +70,118 @@ export type RationDesk = {
 
 /** Hides the middle of a CNIC: "42101-1234567-1" becomes "42101-*******-1". */
 export function maskCnic(cnic: string): string {
-  throw new Error("Not built yet");
+  const match = /^(\d{5})-\d{7}-(\d)$/.exec(cnic);
+  if (match) {
+    return `${match[1]}-*******-${match[2]}`;
+  }
+  // Only a valid CNIC is ever saved, so the shape above always matches there.
+  // Anything else is hidden completely rather than shown.
+  return "*******";
+}
+
+/** The status comes from income per person, using the exact quotient, never rounded. */
+function statusFor(members: number, income: number): Status {
+  const perPerson = income / members;
+
+  if (perPerson <= 8000) {
+    return "eligible";
+  }
+  if (perPerson <= 12000) {
+    return "review";
+  }
+  return "not_eligible";
+}
+
+type DeskState = {
+  areas: string[];
+  families: Family[];
+  /** Keys saved by later features, kept as they are so those features keep their data. */
+  rest: Record<string, unknown>;
+};
+
+/** What a correction ignores when it looks for duplicates: the family's own values. */
+type CheckOptions = { ownCnic?: string; ownPhone?: string };
+
+/**
+ * Every family rule in the order R10 requires: name, CNIC, phone, area, members,
+ * income, duplicate CNIC, duplicate phone. The first failure is the message.
+ */
+function checkFamily(
+  input: FamilyInput,
+  state: DeskState,
+  options: CheckOptions = {},
+): { ok: true } | Fail {
+  if (input.name.trim() === "") {
+    return { ok: false, error: "Name is required" };
+  }
+
+  if (!/^\d{5}-\d{7}-\d$/.test(input.cnic)) {
+    return {
+      ok: false,
+      error: "CNIC must be 5 digits, a dash, 7 digits, a dash and 1 digit",
+    };
+  }
+
+  if (!/^03\d{9}$/.test(input.phone)) {
+    return {
+      ok: false,
+      error: "Phone must be 11 digits and start with 03",
+    };
+  }
+
+  const area = input.area.trim();
+  if (!state.areas.includes(area)) {
+    return { ok: false, error: "Area must be one of this desk's areas" };
+  }
+
+  if (!Number.isInteger(input.members) || input.members < 1 || input.members > 20) {
+    return { ok: false, error: "Members must be a whole number from 1 to 20" };
+  }
+
+  if (!Number.isInteger(input.income) || input.income < 0) {
+    return {
+      ok: false,
+      error: "Income must be a whole number of rupees, zero or more",
+    };
+  }
+
+  const duplicateCnic = state.families.some(
+    (family) => family.cnic === input.cnic && family.cnic !== options.ownCnic,
+  );
+  if (duplicateCnic) {
+    return { ok: false, error: "This CNIC is already registered" };
+  }
+
+  const duplicatePhone = state.families.some(
+    (family) => family.phone === input.phone && family.phone !== options.ownPhone,
+  );
+  if (duplicatePhone) {
+    return { ok: false, error: "This phone number is already registered" };
+  }
+
+  return { ok: true };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/** A copy of everything a desk keeps, so no two desks share an array. */
+function readDeskState(saved: DeskData): DeskState {
+  const source = isRecord(saved) ? { ...saved } : {};
+  const areas = Array.isArray(source.areas)
+    ? source.areas.filter((area): area is string => typeof area === "string")
+    : [...AREAS];
+  const families = Array.isArray(source.families)
+    ? source.families
+        .filter(isRecord)
+        .map((family) => ({ ...family }) as unknown as Family)
+    : [];
+
+  delete source.areas;
+  delete source.families;
+
+  return { areas, families, rest: source };
 }
 
 /**
@@ -63,5 +189,101 @@ export function maskCnic(cnic: string): string {
  * Each desk keeps its own data: two desks never share families, stock or slips.
  */
 export function createRationDesk(saved?: DeskData): RationDesk {
-  throw new Error("Not built yet");
+  const state = readDeskState(saved);
+
+  function notBuilt(): never {
+    throw new Error("Not built yet");
+  }
+
+  function registerFamily(input: FamilyInput): Result<{ status: Status }> {
+    const check = checkFamily(input, state);
+    if (!check.ok) {
+      return check;
+    }
+
+    const family: Family = {
+      name: input.name.trim(),
+      cnic: input.cnic,
+      phone: input.phone,
+      area: input.area.trim(),
+      members: input.members,
+      income: input.income,
+      status: statusFor(input.members, input.income),
+    };
+
+    state.families.push(family);
+
+    return { ok: true, status: family.status };
+  }
+
+  function getFamily(cnic: string): Family | undefined {
+    const family = state.families.find((saved) => saved.cnic === cnic);
+    return family ? { ...family } : undefined;
+  }
+
+  function correctFamily(
+    cnic: string,
+    input: FamilyInput,
+  ): Result<{ status: Status }> {
+    const index = state.families.findIndex((family) => family.cnic === cnic);
+    if (index === -1) {
+      return { ok: false, error: "No family is registered with this CNIC" };
+    }
+
+    const check = checkFamily(input, state, {
+      ownCnic: cnic,
+      ownPhone: state.families[index].phone,
+    });
+    if (!check.ok) {
+      return check;
+    }
+
+    const family: Family = {
+      name: input.name.trim(),
+      cnic: input.cnic,
+      phone: input.phone,
+      area: input.area.trim(),
+      members: input.members,
+      income: input.income,
+      status: statusFor(input.members, input.income),
+    };
+
+    state.families[index] = family;
+
+    return { ok: true, status: family.status };
+  }
+
+  function addArea(name: string): Result {
+    const area = name.trim();
+
+    if (area === "") {
+      return { ok: false, error: "Area name is required" };
+    }
+    if (state.areas.includes(area)) {
+      return { ok: false, error: "This area already exists" };
+    }
+
+    state.areas.push(area);
+
+    return { ok: true };
+  }
+
+  return {
+    registerFamily,
+    getFamily,
+    getFamilies: () => state.families.map((family) => ({ ...family })),
+    correctFamily,
+    addArea,
+    getAreas: () => [...state.areas],
+    addStock: notBuilt,
+    getStock: notBuilt,
+    getLowStockItems: notBuilt,
+    distribute: notBuilt,
+    getMonthlyReport: notBuilt,
+    getData: () => ({
+      ...state.rest,
+      areas: [...state.areas],
+      families: state.families.map((family) => ({ ...family })),
+    }),
+  };
 }
