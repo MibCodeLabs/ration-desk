@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { loadDesk, saveDesk } from "@/app/desk-storage";
 import { STATUS_LABEL } from "@/app/families/status-label";
+import { toFamilyView } from "@/app/families/family-view";
 import type { FamilyInput, RationDesk } from "@/lib/ration-desk";
 
 type FormValues = {
@@ -45,6 +46,7 @@ export default function FamiliesPage() {
   const [desk, setDesk] = useState<RationDesk | null>(null);
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
   const [message, setMessage] = useState<Message | null>(null);
+  const [, refresh] = useState(0);
 
   useEffect(() => {
     const loaded = loadDesk();
@@ -84,6 +86,7 @@ export default function FamiliesPage() {
       ok: true,
       text: `Family saved. Status: ${STATUS_LABEL[result.status]}`,
     });
+    refresh((count) => count + 1);
   }
 
   return (
@@ -171,6 +174,44 @@ export default function FamiliesPage() {
           {message.ok ? message.text : `Not saved. ${message.text}`}
         </p>
       ) : null}
+
+      <section>
+        <h2>Registered families</h2>
+        {desk.getFamilies().length === 0 ? (
+          <p>No families yet.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Head of family</th>
+                <th>CNIC</th>
+                <th>Phone</th>
+                <th>Area</th>
+                <th>Members</th>
+                <th>Income</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {desk.getFamilies().map((family) => {
+                const view = toFamilyView(family);
+
+                return (
+                  <tr key={family.phone}>
+                    <td>{view.name}</td>
+                    <td>{view.maskedCnic}</td>
+                    <td>{view.phone}</td>
+                    <td>{view.area}</td>
+                    <td>{view.members}</td>
+                    <td>{view.income}</td>
+                    <td>{STATUS_LABEL[view.status]}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
     </main>
   );
 }
