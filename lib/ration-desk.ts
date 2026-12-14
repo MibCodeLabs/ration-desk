@@ -345,6 +345,15 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: false, error: "Family is not eligible for ration" };
     }
 
+    // R18: once per family per calendar month
+    const month = monthOf(date);
+    const already = state.distributions.some(
+      (record) => record.cnic === cnic && monthOf(record.date) === month,
+    );
+    if (already) {
+      return { ok: false, error: "This family already received ration this month" };
+    }
+
     return { ok: false, error: "Not built yet" };
   }
 
