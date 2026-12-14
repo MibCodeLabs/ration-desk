@@ -556,10 +556,19 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       byArea[record.area] += 1;
     }
 
-    // TEMP (tasks 9-10): R24/R25 not implemented yet.
     const stockUsed = zeroStock();
+    for (const record of monthRations) {
+      for (const item of ITEMS) {
+        stockUsed[item] += record.package[item];
+      }
+    }
+
     const notServed: string[] = [];
-    void served;
+    for (const family of state.families) {
+      if (family.status === "eligible" && !served.has(family.cnic)) {
+        notServed.push(family.cnic);
+      }
+    }
 
     return {
       familiesServed: served.size,
