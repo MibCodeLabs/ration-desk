@@ -17,7 +17,10 @@ type DistributeResult = ReturnType<Desk["distribute"]>;
 
 type SavedDistribution = {
   slip: string;
+  cnic?: string;
+  name?: string;
   area?: string;
+  members?: number;
   date?: string;
   package?: Package;
 };
@@ -904,5 +907,56 @@ describe("E3 carried into distribution: a correction changes no ration already g
       date: "2026-12-14",
     });
     expect(saved.distributions?.[0]?.package).toEqual(SMALL);
+  });
+});
+
+describe("saved-data protection carried into distribution", () => {
+  it("R21-f: a stale saved slip counter does not reuse a saved slip after reopening", () => {
+    const desk = makeDesk({ flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 });
+    const first = register(desk, { members: 4, income: 20000 });
+    const second = register(desk, { members: 4, income: 20000 });
+
+    expectDistributed(desk.distribute(first.cnic, "2026-12-14"));
+
+    const saved = desk.getData() as SavedDesk & { nextSlip?: number };
+    saved.nextSlip = 1;
+    const reopened = createRationDesk(saved);
+
+    const result = expectDistributed(
+      reopened.distribute(second.cnic, "2026-12-14"),
+    );
+
+    expect(result.slip).toBe("2");
+  });
+
+  it("R18-a: an unusable saved ration record does not block a first ration after reopening", () => {
+    const desk = makeDesk(SMALL);
+    const family = register(desk, { members: 4, income: 20000 });
+    const saved = desk.getData() as SavedDesk & {
+      families: unknown[];
+      distributions?: SavedDistribution[];
+    };
+
+    saved.distributions = [
+      {
+        slip: "1",
+        cnic: family.cnic,
+        name: "Ali Raza",
+        members: 4,
+        area: "Orangi",
+        date: "2026-12-99",
+        package: SMALL,
+      },
+    ];
+
+    const reopened = createRationDesk(saved);
+
+    const result = expectDistributed(
+      reopened.distribute(family.cnic, "2026-12-14"),
+    );
+
+    expect(result.slip).toBe("1");
+    expect(result.package).toEqual(SMALL);
+    expectStock(reopened, EMPTY_STOCK);
   });
 });
