@@ -47,9 +47,8 @@ export type DeskData = unknown;
  *
  * Feature 1 owns registerFamily, getFamily, getFamilies, correctFamily,
  * getAreas and addArea. Feature 2 owns addStock, getStock and
- * getLowStockItems. distribute and getMonthlyReport belong to Features 3-4:
- * until those features are built they are explicit "Not built yet" stubs, so
- * nothing pretends to work.
+ * getLowStockItems. Feature 3 owns distribute. Feature 4 owns
+ * getMonthlyReport.
  *
  * Status values in code are "eligible", "review" and "not_eligible"; the
  * screens show "not eligible".
