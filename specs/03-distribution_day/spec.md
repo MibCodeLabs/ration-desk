@@ -16,6 +16,9 @@ On distribution day, a volunteer hands the correct food package to a family that
 - As a volunteer, I want the family to get the package for its size, so that the amount is fair and follows the stock rules.
 - As a volunteer, I want the desk to refuse the whole ration when any item is short, so that stock is never wrong or negative.
 - As a volunteer, I want a slip number for every ration, so that each handout can be recorded and checked.
+- As a volunteer, I want to see what each package contains before giving any ration, so that I can check the family's package at a glance.
+- As a volunteer, I want to type only CNIC digits, so that I do not have to enter dashes by hand.
+- As a volunteer, I want to choose the date from a calendar, so that I cannot type an impossible date by mistake.
 - As a supervisor, I want a clear message for every refusal, so that I can explain the decision to the family.
 
 ## 3. Rules
@@ -50,6 +53,9 @@ On distribution day, a volunteer hands the correct food package to a family that
   - A refused ration gets no slip and does not use a number.
   - Each desk has its own slip numbers, and they survive saving and reopening.
   - The slip is returned with the package.
+- R22: The Distribution screen always shows both package sizes and their five amounts before any ration is given. The amounts come from the same package table used by R19, so the screen cannot drift from the rule.
+- R23: The CNIC field accepts digits and automatically formats them as five digits, a dash, seven digits, a dash and one digit. Non-digits are ignored and more than thirteen digits are not accepted. The submitted CNIC keeps this shape.
+- R24: The distribution date field is a calendar date picker. It submits `YYYY-MM-DD`, and the R18 real-date check still applies.
 
 **Related earlier rules checked here**
 - R13: the package table above is owned by Feature 2; Feature 3 uses it.
@@ -126,6 +132,17 @@ On distribution day, a volunteer hands the correct food package to a family that
 - R21-d: Given desk A and desk B are fresh and each has stock flour 10, rice 5, sugar 2, oil 2, daal 2, when each gives its first ration on 2026-12-14, then desk A's slip is "1" and desk B's slip is also "1" (each desk has its own sequence).
 - R21-e: Given the first ration on a desk is slip "1" in December 2026 and the desk has stock enough for two Small packages (flour 20, rice 10, sugar 4, oil 4, daal 4), when the next ration is given in January 2027, then its slip is "2" (slips do not reset each month).
 - R21-f: Given a desk gave its first ration as slip "1" and the desk has stock enough for two Small packages (flour 20, rice 10, sugar 4, oil 4, daal 4), when the desk is saved and reopened and a second eligible family collects, then the slip is "2" (slip numbers survive saving).
+
+### R22
+- R22-a: Given the Distribution screen is open before any ration is given, when the volunteer looks at the package reference, then Small shows 10 flour, 5 rice, 2 sugar, 2 oil and 2 daal, and Large shows 20 flour, 10 rice, 4 sugar, 4 oil and 4 daal.
+
+### R23
+- R23-a: Given the volunteer types `4210112345671` into the CNIC field, when input formatting runs, then the field shows `42101-1234567-1`.
+- R23-b: Given the volunteer types `42a101-1234567-1x` into the CNIC field, when input formatting runs, then the field shows `42101-1234567-1` and no extra characters are kept.
+- R23-c: Given the volunteer types more than thirteen CNIC digits, when input formatting runs, then only the first thirteen digits are kept and formatted.
+
+### R24
+- R24-a: Given the Distribution screen is open, when the volunteer chooses a distribution date, then the date field is a native calendar date picker and its value is in `YYYY-MM-DD` form.
 
 ### Carried from earlier features (checked here)
 - R13-a: Given a 1-member eligible family and stock flour 10, rice 5, sugar 2, oil 2, daal 2, when ration is given on 2026-12-14, then the Small package (10/5/2/2/2) is returned and the stock becomes 0.

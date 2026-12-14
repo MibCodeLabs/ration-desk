@@ -10,10 +10,11 @@ Replace the `distribute` stub in `lib/ration-desk.ts` with the R16–R21 impleme
 ## 2. Files
 | File | New or changed | What it does |
 |---|---|---|
-| lib/ration-desk.ts | changed | ration records, slip counter, real-date check, `distribute`; `getMonthlyReport` stays a stub |
+| lib/ration-desk.ts | changed | ration records, slip counter, real-date check, `distribute`, read-only `PACKAGES` export for the screen; `getMonthlyReport` stays a stub |
 | tests/03-distribution_day.test.ts | new | one test per criterion: R16-a–g, R17-a–e, R18-a–o, R19-a–p, R20-a–e, R21-a–f, carried R13-a–f, R14-g, R15-c–f, E3-a |
-| app/distribution/page.tsx | new | Distribution screen: CNIC and date, give ration, show slip and package or one clear message |
-| app/distribution/distribution-view.ts | new | pure display rows for the returned package and masked family details |
+| tests/03-distribution-ui.test.ts | new | R22-a, R23-a–c and R24-a helper/source checks |
+| app/distribution/page.tsx | new | Distribution screen: package reference, auto-formatted CNIC, date picker, give ration, show slip and package or one clear message |
+| app/distribution/distribution-view.ts | new | pure display rows for both package sizes, the returned package, masked family details and CNIC input formatting |
 | app/page.tsx | changed | link to the Distribution screen |
 | app/desk-storage.ts | unchanged | already saves whatever `getData` returns, so the new ration records persist without a storage change |
 
@@ -57,13 +58,16 @@ Replace the `distribute` stub in `lib/ration-desk.ts` with the R16–R21 impleme
 | getLowStockItems() | none | low items in the usual item order | R14 |
 | getData() | none | saved desk with distributions and nextSlip | E3-a, R21 persistence |
 | getMonthlyReport(month) | month text | `MonthlyReport` | Feature 4 only; unchanged stub |
+| PACKAGES (read-only export) | none | the approved package table | R13, R19, R22 |
+| toAllPackageSizes() (UI helper) | none | rows for both package sizes | R22 |
+| formatCnicInput(value) (UI helper) | typed CNIC text | formatted CNIC text | R23 |
 
-`distribute` already exists in `RationDesk` with this exact signature, so no new public method or approval card is needed. The internal helpers are not exported and are not part of the contract. `getData` returns `DeskData` (`unknown`), so adding two keys does not change a public signature.
+`distribute` already exists in `RationDesk` with this exact signature, so no new method signature is needed. The internal rule helpers are not exported and are not part of the contract. `getData` returns `DeskData` (`unknown`), so adding two keys does not change a public signature. The read-only `PACKAGES` export was approved so the UI can show the same amounts used by the rule without duplicating them.
 
 ## 5. Screens
-- **Distribution:** a date field, a CNIC field and a Give ration button. On success the screen shows the slip number and the five package amounts, with the family's name, masked CNIC, area and members. On refusal it shows the one clear message and no package or slip. The screen reads stock after each action so the volunteer sees the new quantities. It never renders the full CNIC: after lookup it uses the existing masked family view; the CNIC input is the only place the typed value appears. The screen loads and saves through `app/desk-storage.ts`, and it must not show a ration as successful unless `distribute` returned `ok: true`.
+- **Distribution:** a package reference for both sizes, a CNIC field that formats typed digits, a native date picker and a Give ration button. On success the screen shows the slip number and the five package amounts, with the family's name, masked CNIC, area and members. On refusal it shows the one clear message and no package or slip. The screen reads stock after each action so the volunteer sees the new quantities. It never renders the full CNIC: after lookup it uses the existing masked family view; the CNIC input is the only place the typed value appears. The screen loads and saves through `app/desk-storage.ts`, and it must not show a ration as successful unless `distribute` returned `ok: true`.
 - **Home:** add a Distribution link next to Families, Areas and Stock.
-- Verification is manual because Vitest has no DOM setup: check an eligible success, review refusal, not-eligible refusal, unregistered refusal, second same-month refusal, short-stock refusal with unchanged stock, exact-stock success, slip increment, reopening the page, and a masked CNIC.
+- Verification is manual because Vitest has no DOM setup: check an eligible success, review refusal, not-eligible refusal, unregistered refusal, second same-month refusal, short-stock refusal with unchanged stock, exact-stock success, slip increment, reopening the page, a masked CNIC, both package reference tables, digit-only CNIC formatting and the calendar date picker.
 
 ## 6. Test plan
 | Test name | Checks criterion | Test file |
