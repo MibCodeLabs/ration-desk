@@ -362,7 +362,23 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       }
     }
 
-    return { ok: false, error: "Not built yet" };
+    // R20/R21: subtract, assign slip, save snapshot
+    for (const item of ITEMS) {
+      state.stock[item] -= pkg[item];
+    }
+    const slip = String(state.nextSlip);
+    state.nextSlip += 1;
+    state.distributions.push({
+      slip,
+      cnic: family.cnic,
+      name: family.name,
+      area: family.area,
+      members: family.members,
+      date,
+      package: { ...pkg },
+    });
+
+    return { ok: true, slip, package: { ...pkg } };
   }
 
   function registerFamily(input: FamilyInput): Result<{ status: Status }> {
