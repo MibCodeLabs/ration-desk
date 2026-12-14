@@ -47,9 +47,8 @@ export type DeskData = unknown;
  *
  * Feature 1 owns registerFamily, getFamily, getFamilies, correctFamily,
  * getAreas and addArea. Feature 2 owns addStock, getStock and
- * getLowStockItems. distribute and getMonthlyReport belong to Features 3-4:
- * until those features are built they are explicit "Not built yet" stubs, so
- * nothing pretends to work.
+ * getLowStockItems. Feature 3 owns distribute. Feature 4 owns
+ * getMonthlyReport.
  *
  * Status values in code are "eligible", "review" and "not_eligible"; the
  * screens show "not eligible".
@@ -367,10 +366,6 @@ function readDeskState(saved: DeskData): DeskState {
 export function createRationDesk(saved?: DeskData): RationDesk {
   const state = readDeskState(saved);
 
-  function notBuilt(): never {
-    throw new Error("Not built yet");
-  }
-
   function distribute(
     cnic: string,
     date: string,
@@ -521,6 +516,67 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return ITEMS.filter((item) => state.stock[item] <= LOW_STOCK_AT[item]);
   }
 
+  function isValidMonth(month: string): boolean {
+    if (!/^\d{4}-\d{2}$/.test(month)) {
+      return false;
+    }
+    const monthNumber = Number(month.slice(5, 7));
+    return monthNumber >= 1 && monthNumber <= 12;
+  }
+
+  function getMonthlyReport(month: string): MonthlyReport {
+    if (!isValidMonth(month)) {
+      throw new Error("Month must be a real month in YYYY-MM form");
+    }
+
+    const monthRations = state.distributions.filter(
+      (record) => monthOf(record.date) === month,
+    );
+
+    const served = new Set<string>();
+    for (const record of monthRations) {
+      served.add(record.cnic);
+    }
+
+    const byArea: Record<string, number> = {};
+    for (const area of state.areas) {
+      byArea[area] = 0;
+    }
+    const seenByArea = new Set<string>();
+    for (const record of monthRations) {
+      const key = record.cnic + "\0" + record.area;
+      if (seenByArea.has(key)) {
+        continue;
+      }
+      seenByArea.add(key);
+      if (!(record.area in byArea)) {
+        byArea[record.area] = 0;
+      }
+      byArea[record.area] += 1;
+    }
+
+    const stockUsed = zeroStock();
+    for (const record of monthRations) {
+      for (const item of ITEMS) {
+        stockUsed[item] += record.package[item];
+      }
+    }
+
+    const notServed: string[] = [];
+    for (const family of state.families) {
+      if (family.status === "eligible" && !served.has(family.cnic)) {
+        notServed.push(family.cnic);
+      }
+    }
+
+    return {
+      familiesServed: served.size,
+      byArea: byArea as Record<Area, number>,
+      stockUsed,
+      notServed,
+    };
+  }
+
   return {
     registerFamily,
     getFamily,
@@ -532,7 +588,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     getStock: () => ({ ...state.stock }),
     getLowStockItems,
     distribute,
-    getMonthlyReport: notBuilt,
+    getMonthlyReport,
     getData: () => ({
       ...state.rest,
       areas: [...state.areas],
