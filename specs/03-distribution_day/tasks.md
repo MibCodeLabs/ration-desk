@@ -30,10 +30,11 @@
 - [x] 20 (R18, R21): Write failing tests for a stale saved slip counter and an unusable saved ration record | Files: tests/03-distribution_day.test.ts | Done when: both tests fail for the expected reasons, not because of syntax or import errors.
 - [x] 21 (R18, R21, R9): Harden saved-data loading, add the real home link, and align the documented test filename | Files: lib/ration-desk.ts, app/page.tsx, specs/03-distribution_day/plan.md, specs/03-distribution_day/tasks.md | Done when: all tests pass, `npm run build` succeeds, and the manual UI check is recorded.
 - [x] 22 (R22-a, R23-a–c, R24-a): Write failing tests for package reference rows, CNIC input formatting and the native date picker | Files: tests/03-distribution-ui.test.ts | Done when: the tests fail for the expected reasons, not because of syntax or import errors.
-- [ ] 23 (R22–R24): Export the read-only package table, add display/format helpers, show both package sizes, auto-format CNIC input and use a date picker | Files: lib/ration-desk.ts, app/distribution/distribution-view.ts, app/distribution/page.tsx | Done when: all tests pass, `npm run build` succeeds, and the manual UI check records the new controls.
-- [x] Last (R16–R21): Run `npm test` and `npm run build`, set the spec status to Done | Files: specs/03-distribution_day/spec.md (status only) | Done when: both are green, tasks 1–21 are ticked, and no temporary "Not built yet" branch remains in `distribute`.
+- [x] 23 (R22–R24): Export the read-only package table, add display/format helpers, show both package sizes, auto-format CNIC input and use a date picker | Files: lib/ration-desk.ts, app/distribution/distribution-view.ts, app/distribution/page.tsx | Done when: all tests pass, `npm run build` succeeds, and the manual UI check records the new controls.
+- [x] Last (R16–R24): Run `npm test` and `npm run build`, set the spec status to Done | Files: specs/03-distribution_day/spec.md (status only) | Done when: both are green, tasks 1–23 are ticked, and no temporary "Not built yet" branch remains in `distribute`.
 
 ### Verification note
-- `npm test`: 169 tests passed across 4 files.
+- `npm test`: 174 tests passed across 5 files.
 - `npm run build`: succeeded; the `/distribution` route is generated.
 - Manual browser check: the home link opens `/distribution`; a successful ration shows the slip, package and masked CNIC while stock reaches 0; an unregistered CNIC shows one refusal message with no slip or package; reopening the page continues slip numbering; the full CNIC is not shown in the result.
+- Manual browser check for input changes: both package tables are visible; `4210112345671` is shown as `42101-1234567-1`; the date control is a native date picker; a successful ration still saves with the chosen date.

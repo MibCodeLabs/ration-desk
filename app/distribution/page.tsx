@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { loadDesk, saveDesk } from "@/app/desk-storage";
-import { maskFamilyCnic, toPackageRows } from "@/app/distribution/distribution-view";
+import {
+  formatCnicInput,
+  maskFamilyCnic,
+  toAllPackageSizes,
+  toPackageRows,
+} from "@/app/distribution/distribution-view";
 import { toStockRows } from "@/app/stock/stock-view";
 import type { Item, RationDesk } from "@/lib/ration-desk";
 
@@ -40,6 +45,7 @@ export default function DistributionPage() {
   }
 
   const stockRows = toStockRows(desk.getStock(), desk.getLowStockItems());
+  const packageSizes = toAllPackageSizes();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -83,8 +89,8 @@ export default function DistributionPage() {
             <br />
             <input
               value={cnic}
-              placeholder="42101-1234567-1"
-              onChange={(event) => setCnic(event.target.value)}
+              placeholder="4210112345671"
+              onChange={(event) => setCnic(formatCnicInput(event.target.value))}
             />
           </label>
         </p>
@@ -93,8 +99,8 @@ export default function DistributionPage() {
             Date (YYYY-MM-DD)
             <br />
             <input
+              type="date"
               value={date}
-              placeholder="2026-12-14"
               onChange={(event) => setDate(event.target.value)}
             />
           </label>
@@ -109,6 +115,31 @@ export default function DistributionPage() {
           {message.ok ? message.text : `Not given. ${message.text}`}
         </p>
       ) : null}
+
+      <section>
+        <h2>Package sizes</h2>
+        {packageSizes.map((size) => (
+          <div key={size.size}>
+            <h3>{size.label}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {size.rows.map((row) => (
+                  <tr key={row.item}>
+                    <td>{row.label}</td>
+                    <td>{row.amount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </section>
 
       {success ? (
         <section>
