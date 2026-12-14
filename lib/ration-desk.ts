@@ -489,6 +489,11 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       areas: [...state.areas],
       families: state.families.map((family) => ({ ...family })),
       stock: { ...state.stock },
+      distributions: state.distributions.map((record) => ({
+        ...record,
+        package: { ...record.package },
+      })),
+      nextSlip: state.nextSlip,
     }),
   };
 }
