@@ -203,6 +203,15 @@ function readStock(value: unknown): Record<Item, number> {
   return stock;
 }
 
+/** R13: the package handed out for a family size. Feature 3 uses these amounts. */
+const PACKAGES: Record<"small" | "large", Record<Item, number>> = {
+  small: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
+  large: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
+};
+
+/** R14: an item is low at or below one Large package; one source, no second copy. */
+const LOW_STOCK_AT = PACKAGES.large;
+
 /** A copy of everything a desk keeps, so no two desks share an array. */
 function readDeskState(saved: DeskData): DeskState {
   const source = isRecord(saved) ? { ...saved } : {};
@@ -321,6 +330,10 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return { ok: true };
   }
 
+  function getLowStockItems(): Item[] {
+    return ITEMS.filter((item) => state.stock[item] <= LOW_STOCK_AT[item]);
+  }
+
   return {
     registerFamily,
     getFamily,
@@ -330,7 +343,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     getAreas: () => [...state.areas],
     addStock,
     getStock: () => ({ ...state.stock }),
-    getLowStockItems: notBuilt,
+    getLowStockItems,
     distribute: notBuilt,
     getMonthlyReport: notBuilt,
     getData: () => ({
