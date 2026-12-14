@@ -93,11 +93,25 @@ function statusFor(members: number, income: number): Status {
   return "not_eligible";
 }
 
+type DistributionRecord = {
+  slip: string;
+  cnic: string;
+  name: string;
+  area: string;
+  members: number;
+  date: string;
+  package: Record<Item, number>;
+};
+
 type DeskState = {
   areas: string[];
   families: Family[];
   /** Whole units per item. Always all five keys, never negative. */
   stock: Record<Item, number>;
+  /** One snapshot per successful ration. Kept as given on the day (E3). */
+  distributions: DistributionRecord[];
+  /** Next slip number to assign on success. Whole number starting at 1. */
+  nextSlip: number;
   /** Keys saved by later features, kept as they are so those features keep their data. */
   rest: Record<string, unknown>;
 };
@@ -203,14 +217,124 @@ function readStock(value: unknown): Record<Item, number> {
   return stock;
 }
 
-/** R13: the package handed out for a family size. Feature 3 uses these amounts. */
-const PACKAGES: Record<"small" | "large", Record<Item, number>> = {
-  small: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
-  large: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
-};
+/** R13: the package handed out for a family size. Exported read-only for the screen. */
+export const PACKAGES: Readonly<
+  Record<"small" | "large", Readonly<Record<Item, number>>>
+> = Object.freeze({
+  small: Object.freeze({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 }),
+  large: Object.freeze({ flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 }),
+});
 
 /** R14: an item is low at or below one Large package; one source, no second copy. */
 const LOW_STOCK_AT = PACKAGES.large;
+
+function isRealDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const [yearText, monthText, dayText] = value.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+
+/** Only a whole-number slip from 1 upward is usable, including after loading. */
+function parseSlip(value: unknown): number | undefined {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    return undefined;
+  }
+  const slip = Number(value);
+  return Number.isSafeInteger(slip) && slip >= 1 ? slip : undefined;
+}
+
+/**
+ * Reads saved rations without trusting them. Unusable records are ignored so a
+ * damaged save cannot block the monthly check or reuse a slip (E3-a, R18, R21).
+ */
+function readDistributions(value: unknown): DistributionRecord[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const out: DistributionRecord[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry) || typeof entry.slip !== "string") {
+      continue;
+    }
+    const slip = entry.slip;
+    if (parseSlip(slip) === undefined) {
+      continue;
+    }
+    const cnic = typeof entry.cnic === "string" ? entry.cnic : undefined;
+    if (!cnic || !/^\d{5}-\d{7}-\d$/.test(cnic)) {
+      continue;
+    }
+    const name = typeof entry.name === "string" ? entry.name : undefined;
+    if (!name || name.trim() === "") {
+      continue;
+    }
+    const area = typeof entry.area === "string" ? entry.area : undefined;
+    if (!area || area.trim() === "") {
+      continue;
+    }
+    const members =
+      typeof entry.members === "number" && Number.isSafeInteger(entry.members)
+        ? entry.members
+        : undefined;
+    if (members === undefined || members < 1 || members > 20) {
+      continue;
+    }
+    const date = typeof entry.date === "string" ? entry.date : undefined;
+    if (!date || !isRealDate(date)) {
+      continue;
+    }
+    const savedPackage = entry.package;
+    if (!isRecord(savedPackage)) {
+      continue;
+    }
+    const packageValues = ITEMS.map((item) => savedPackage[item]);
+    if (
+      !packageValues.every(
+        (quantity) =>
+          typeof quantity === "number" &&
+          Number.isSafeInteger(quantity) &&
+          quantity >= 0,
+      )
+    ) {
+      continue;
+    }
+    const pkg = readStock(savedPackage);
+    if (!ITEMS.some((item) => pkg[item] > 0)) {
+      continue;
+    }
+    out.push({ slip, cnic, name, area, members, date, package: pkg });
+  }
+  return out;
+}
+
+function readNextSlip(value: unknown, distributions: DistributionRecord[]): number {
+  const saved =
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 1
+      ? value
+      : 0;
+  let max = 0;
+  for (const record of distributions) {
+    const n = parseSlip(record.slip);
+    if (n !== undefined && n > max) {
+      max = n;
+    }
+  }
+  return Math.max(saved, max + 1);
+}
 
 /** A copy of everything a desk keeps, so no two desks share an array. */
 function readDeskState(saved: DeskData): DeskState {
@@ -224,12 +348,16 @@ function readDeskState(saved: DeskData): DeskState {
         .map((family) => ({ ...family }) as unknown as Family)
     : [];
   const stock = readStock(source.stock);
+  const distributions = readDistributions(source.distributions);
+  const nextSlip = readNextSlip(source.nextSlip, distributions);
 
   delete source.areas;
   delete source.families;
   delete source.stock;
+  delete source.distributions;
+  delete source.nextSlip;
 
-  return { areas, families, stock, rest: source };
+  return { areas, families, stock, distributions, nextSlip, rest: source };
 }
 
 /**
@@ -241,6 +369,65 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
   function notBuilt(): never {
     throw new Error("Not built yet");
+  }
+
+  function distribute(
+    cnic: string,
+    date: string,
+  ): Result<{ slip: string; package: Record<Item, number> }> {
+    // R18: date checked first
+    if (!isRealDate(date)) {
+      return { ok: false, error: "Date must be a real date in YYYY-MM-DD form" };
+    }
+
+    // R17: registered at this desk
+    const family = state.families.find((savedFamily) => savedFamily.cnic === cnic);
+    if (!family) {
+      return { ok: false, error: "No family is registered with this CNIC" };
+    }
+
+    // R16: status check (before month/stock)
+    if (family.status === "review") {
+      return { ok: false, error: "Family is under review; no ration yet" };
+    }
+    if (family.status === "not_eligible") {
+      return { ok: false, error: "Family is not eligible for ration" };
+    }
+
+    // R18: once per family per calendar month
+    const month = monthOf(date);
+    const already = state.distributions.some(
+      (record) => record.cnic === cnic && monthOf(record.date) === month,
+    );
+    if (already) {
+      return { ok: false, error: "This family already received ration this month" };
+    }
+
+    // R19: package by size, stock must be enough
+    const pkg = family.members <= 4 ? { ...PACKAGES.small } : { ...PACKAGES.large };
+    for (const item of ITEMS) {
+      if (state.stock[item] < pkg[item]) {
+        return { ok: false, error: "Not enough stock for this family's package" };
+      }
+    }
+
+    // R20/R21: subtract, assign slip, save snapshot
+    for (const item of ITEMS) {
+      state.stock[item] -= pkg[item];
+    }
+    const slip = String(state.nextSlip);
+    state.nextSlip += 1;
+    state.distributions.push({
+      slip,
+      cnic: family.cnic,
+      name: family.name,
+      area: family.area,
+      members: family.members,
+      date,
+      package: { ...pkg },
+    });
+
+    return { ok: true, slip, package: { ...pkg } };
   }
 
   function registerFamily(input: FamilyInput): Result<{ status: Status }> {
@@ -344,13 +531,18 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     addStock,
     getStock: () => ({ ...state.stock }),
     getLowStockItems,
-    distribute: notBuilt,
+    distribute,
     getMonthlyReport: notBuilt,
     getData: () => ({
       ...state.rest,
       areas: [...state.areas],
       families: state.families.map((family) => ({ ...family })),
       stock: { ...state.stock },
+      distributions: state.distributions.map((record) => ({
+        ...record,
+        package: { ...record.package },
+      })),
+      nextSlip: state.nextSlip,
     }),
   };
 }

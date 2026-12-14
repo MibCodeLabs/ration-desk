@@ -1,0 +1,195 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { loadDesk, saveDesk } from "@/app/desk-storage";
+import {
+  formatCnicInput,
+  maskFamilyCnic,
+  toAllPackageSizes,
+  toPackageRows,
+} from "@/app/distribution/distribution-view";
+import { toStockRows } from "@/app/stock/stock-view";
+import type { Item, RationDesk } from "@/lib/ration-desk";
+
+type Message = { ok: boolean; text: string };
+
+type Success = {
+  slip: string;
+  familyName: string;
+  maskedCnic: string;
+  area: string;
+  members: number;
+  package: Record<Item, number>;
+};
+
+export default function DistributionPage() {
+  const [desk, setDesk] = useState<RationDesk | null>(null);
+  const [cnic, setCnic] = useState("");
+  const [date, setDate] = useState("");
+  const [message, setMessage] = useState<Message | null>(null);
+  const [success, setSuccess] = useState<Success | null>(null);
+  const [, refresh] = useState(0);
+
+  useEffect(() => {
+    setDesk(loadDesk());
+  }, []);
+
+  if (!desk) {
+    return (
+      <main>
+        <h1>Distribution</h1>
+        <p>Loading…</p>
+      </main>
+    );
+  }
+
+  const stockRows = toStockRows(desk.getStock(), desk.getLowStockItems());
+  const packageSizes = toAllPackageSizes();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!desk) {
+      return;
+    }
+
+    const result = desk.distribute(cnic, date);
+
+    if (!result.ok) {
+      setSuccess(null);
+      setMessage({ ok: false, text: result.error });
+      refresh((count) => count + 1);
+      return;
+    }
+
+    saveDesk(desk);
+    const family = desk.getFamily(cnic);
+    setSuccess({
+      slip: result.slip,
+      familyName: family?.name ?? "",
+      maskedCnic: maskFamilyCnic(cnic),
+      area: family?.area ?? "",
+      members: family?.members ?? 0,
+      package: result.package,
+    });
+    setMessage({ ok: true, text: `Ration given. Slip ${result.slip}.` });
+    refresh((count) => count + 1);
+  }
+
+  return (
+    <main>
+      <h1>Distribution</h1>
+      <p>Give ration to an eligible family. The full CNIC is never shown in the result.</p>
+
+      <form onSubmit={submit}>
+        <h2>Give ration</h2>
+        <p>
+          <label>
+            CNIC
+            <br />
+            <input
+              value={cnic}
+              placeholder="4210112345671"
+              onChange={(event) => setCnic(formatCnicInput(event.target.value))}
+            />
+          </label>
+        </p>
+        <p>
+          <label>
+            Date (YYYY-MM-DD)
+            <br />
+            <input
+              type="date"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+          </label>
+        </p>
+        <p>
+          <button type="submit">Give ration</button>
+        </p>
+      </form>
+
+      {message ? (
+        <p role={message.ok ? "status" : "alert"}>
+          {message.ok ? message.text : `Not given. ${message.text}`}
+        </p>
+      ) : null}
+
+      <section>
+        <h2>Package sizes</h2>
+        {packageSizes.map((size) => (
+          <div key={size.size}>
+            <h3>{size.label}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {size.rows.map((row) => (
+                  <tr key={row.item}>
+                    <td>{row.label}</td>
+                    <td>{row.amount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </section>
+
+      {success ? (
+        <section>
+          <h2>Slip {success.slip}</h2>
+          <p>Family: {success.familyName}</p>
+          <p>CNIC: {success.maskedCnic}</p>
+          <p>Area: {success.area}</p>
+          <p>Members: {success.members}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {toPackageRows(success.package).map((row) => (
+                <tr key={row.item}>
+                  <td>{row.label}</td>
+                  <td>{row.amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ) : null}
+
+      <section>
+        <h2>Current stock</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Unit</th>
+              <th>Quantity</th>
+              <th>Warning</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stockRows.map((row) => (
+              <tr key={row.item}>
+                <td>{row.label}</td>
+                <td>{row.unit}</td>
+                <td>{row.quantity}</td>
+                <td>{row.low ? "Running low" : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </main>
+  );
+}
