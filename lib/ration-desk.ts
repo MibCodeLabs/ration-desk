@@ -165,6 +165,15 @@ function checkFamily(
   return { ok: true };
 }
 
+/** Messages shared by the stock rules. */
+const QUANTITY_ERROR = "Quantity must be a whole number above 0";
+const ITEM_ERROR = "Item must be one of: flour, rice, sugar, oil, daal";
+
+/** True only for the five exact names in R11, including case. */
+function isItem(value: string): value is Item {
+  return (ITEMS as readonly string[]).includes(value);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -298,6 +307,20 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return { ok: true };
   }
 
+  function addStock(item: string, quantity: number): Result {
+    if (!isItem(item)) {
+      return { ok: false, error: ITEM_ERROR };
+    }
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      return { ok: false, error: QUANTITY_ERROR };
+    }
+
+    state.stock[item] += quantity;
+
+    return { ok: true };
+  }
+
   return {
     registerFamily,
     getFamily,
@@ -305,7 +328,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     correctFamily,
     addArea,
     getAreas: () => [...state.areas],
-    addStock: notBuilt,
+    addStock,
     getStock: () => ({ ...state.stock }),
     getLowStockItems: notBuilt,
     distribute: notBuilt,
