@@ -337,6 +337,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: false, error: "No family is registered with this CNIC" };
     }
 
+    // R16: status check (before month/stock)
+    if (family.status === "review") {
+      return { ok: false, error: "Family is under review; no ration yet" };
+    }
+    if (family.status === "not_eligible") {
+      return { ok: false, error: "Family is not eligible for ration" };
+    }
+
     return { ok: false, error: "Not built yet" };
   }
 
