@@ -11,7 +11,7 @@ Replace the `distribute` stub in `lib/ration-desk.ts` with the R16–R21 impleme
 | File | New or changed | What it does |
 |---|---|---|
 | lib/ration-desk.ts | changed | ration records, slip counter, real-date check, `distribute`; `getMonthlyReport` stays a stub |
-| tests/03-distribution.test.ts | new | one test per criterion: R16-a–g, R17-a–e, R18-a–o, R19-a–p, R20-a–e, R21-a–f, carried R13-a–f, R14-g, R15-c–f, E3-a |
+| tests/03-distribution_day.test.ts | new | one test per criterion: R16-a–g, R17-a–e, R18-a–o, R19-a–p, R20-a–e, R21-a–f, carried R13-a–f, R14-g, R15-c–f, E3-a |
 | app/distribution/page.tsx | new | Distribution screen: CNIC and date, give ration, show slip and package or one clear message |
 | app/distribution/distribution-view.ts | new | pure display rows for the returned package and masked family details |
 | app/page.tsx | changed | link to the Distribution screen |
@@ -68,72 +68,72 @@ Replace the `distribute` stub in `lib/ration-desk.ts` with the R16–R21 impleme
 ## 6. Test plan
 | Test name | Checks criterion | Test file |
 |---|---|---|
-| R16-a eligible family is accepted and gets Small | R16-a | tests/03-distribution.test.ts |
-| R16-b review family is refused before the stock check | R16-b | tests/03-distribution.test.ts |
-| R16-c not-eligible family is refused before the stock check | R16-c | tests/03-distribution.test.ts |
-| R16-d income 8000 per person is eligible and accepted | R16-d | tests/03-distribution.test.ts |
-| R16-e income 8001 per person is review and refused | R16-e | tests/03-distribution.test.ts |
-| R16-f income 12000 per person is review and refused | R16-f | tests/03-distribution.test.ts |
-| R16-g income 12001 per person is not eligible and refused | R16-g | tests/03-distribution.test.ts |
-| R17-a unregistered CNIC is refused before the stock check | R17-a | tests/03-distribution.test.ts |
-| R17-b registered eligible CNIC is accepted | R17-b | tests/03-distribution.test.ts |
-| R17-c a family from another desk is unregistered here | R17-c | tests/03-distribution.test.ts |
-| R17-d the unregistered message contains no CNIC | R17-d | tests/03-distribution.test.ts |
-| R17-e a malformed CNIC is refused as unregistered | R17-e | tests/03-distribution.test.ts |
-| R18-a first ration in December gets slip 1 | R18-a | tests/03-distribution.test.ts |
-| R18-b second ration in the same month is refused before the stock check | R18-b | tests/03-distribution.test.ts |
-| R18-c December and January rations are both accepted | R18-c | tests/03-distribution.test.ts |
-| R18-d 1 December and 31 December are the same month | R18-d | tests/03-distribution.test.ts |
-| R18-e 31 December and 1 January are different months | R18-e | tests/03-distribution.test.ts |
-| R18-f two families may collect on the same day | R18-f | tests/03-distribution.test.ts |
-| R18-g December 2026 and December 2027 are different months | R18-g | tests/03-distribution.test.ts |
-| R18-h a correction does not reset the month | R18-h | tests/03-distribution.test.ts |
-| R18-i a review refusal does not use up the month | R18-i | tests/03-distribution.test.ts |
-| R18-j the monthly limit is per desk | R18-j | tests/03-distribution.test.ts |
-| R18-k 30 February is refused as an invalid date | R18-k | tests/03-distribution.test.ts |
-| R18-l an empty date is refused | R18-l | tests/03-distribution.test.ts |
-| R18-m 29 February 2028 is accepted as a leap day | R18-m | tests/03-distribution.test.ts |
-| R18-n the date is checked before the CNIC | R18-n | tests/03-distribution.test.ts |
-| R18-o a short-stock refusal does not use up the month | R18-o | tests/03-distribution.test.ts |
-| R19-a a Small family with exactly Small stock is accepted | R19-a | tests/03-distribution.test.ts |
-| R19-b flour one below Small refuses the whole ration | R19-b | tests/03-distribution.test.ts |
-| R19-c flour one above Small is accepted and leaves 1 | R19-c | tests/03-distribution.test.ts |
-| R19-d rice one below Small refuses the whole ration | R19-d | tests/03-distribution.test.ts |
-| R19-e rice one above Small is accepted and leaves 1 | R19-e | tests/03-distribution.test.ts |
-| R19-f sugar one below Small refuses the whole ration | R19-f | tests/03-distribution.test.ts |
-| R19-g sugar one above Small is accepted and leaves 1 | R19-g | tests/03-distribution.test.ts |
-| R19-h oil one below Small refuses the whole ration | R19-h | tests/03-distribution.test.ts |
-| R19-i oil one above Small is accepted and leaves 1 | R19-i | tests/03-distribution.test.ts |
-| R19-j daal one below Small refuses the whole ration | R19-j | tests/03-distribution.test.ts |
-| R19-k daal one above Small is accepted and leaves 1 | R19-k | tests/03-distribution.test.ts |
-| R19-l a Large family with exactly Large stock is accepted | R19-l | tests/03-distribution.test.ts |
-| R19-m daal one below Large refuses the whole ration | R19-m | tests/03-distribution.test.ts |
-| R19-n daal one above Large is accepted and leaves 1 | R19-n | tests/03-distribution.test.ts |
-| R19-o a Small family is checked against Small, not Large | R19-o | tests/03-distribution.test.ts |
-| R19-p all stock at 0 refuses the ration | R19-p | tests/03-distribution.test.ts |
-| R20-a a Small ration subtracts the Small amounts | R20-a | tests/03-distribution.test.ts |
-| R20-b a Large ration subtracts the Large amounts | R20-b | tests/03-distribution.test.ts |
-| R20-c two Small rations subtract two packages | R20-c | tests/03-distribution.test.ts |
-| R20-d a refused Large ration deducts nothing | R20-d | tests/03-distribution.test.ts |
-| R20-e a Small ration subtracts exactly one package | R20-e | tests/03-distribution.test.ts |
-| R21-a the first ration gets slip 1 | R21-a | tests/03-distribution.test.ts |
-| R21-b the second ration gets slip 2 | R21-b | tests/03-distribution.test.ts |
-| R21-c a refusal does not use a slip number | R21-c | tests/03-distribution.test.ts |
-| R21-d two desks each start at slip 1 | R21-d | tests/03-distribution.test.ts |
-| R21-e slips do not reset in January | R21-e | tests/03-distribution.test.ts |
-| R21-f slips continue after the desk is reopened | R21-f | tests/03-distribution.test.ts |
-| R13-a 1 member gets the Small package | R13-a | tests/03-distribution.test.ts |
-| R13-b 4 members get Small | R13-b | tests/03-distribution.test.ts |
-| R13-c 5 members get Large | R13-c | tests/03-distribution.test.ts |
-| R13-d 20 members get Large | R13-d | tests/03-distribution.test.ts |
-| R13-e 4 and 5 members on the same day get Small and Large | R13-e | tests/03-distribution.test.ts |
-| R13-f 6 members get Large | R13-f | tests/03-distribution.test.ts |
-| R14-g a low-stock warning does not refuse a Large ration | R14-g | tests/03-distribution.test.ts |
-| R15-c exact Large stock leaves flour 0, not negative | R15-c | tests/03-distribution.test.ts |
-| R15-d flour 19 refuses the Large ration and stays 19 | R15-d | tests/03-distribution.test.ts |
-| R15-e exact Large stock leaves every item at 0 | R15-e | tests/03-distribution.test.ts |
-| R15-f flour 21 leaves flour 1 after a Large ration | R15-f | tests/03-distribution.test.ts |
-| E3-a a correction after collection keeps the ration and slip | E3-a | tests/03-distribution.test.ts |
+| R16-a eligible family is accepted and gets Small | R16-a | tests/03-distribution_day.test.ts |
+| R16-b review family is refused before the stock check | R16-b | tests/03-distribution_day.test.ts |
+| R16-c not-eligible family is refused before the stock check | R16-c | tests/03-distribution_day.test.ts |
+| R16-d income 8000 per person is eligible and accepted | R16-d | tests/03-distribution_day.test.ts |
+| R16-e income 8001 per person is review and refused | R16-e | tests/03-distribution_day.test.ts |
+| R16-f income 12000 per person is review and refused | R16-f | tests/03-distribution_day.test.ts |
+| R16-g income 12001 per person is not eligible and refused | R16-g | tests/03-distribution_day.test.ts |
+| R17-a unregistered CNIC is refused before the stock check | R17-a | tests/03-distribution_day.test.ts |
+| R17-b registered eligible CNIC is accepted | R17-b | tests/03-distribution_day.test.ts |
+| R17-c a family from another desk is unregistered here | R17-c | tests/03-distribution_day.test.ts |
+| R17-d the unregistered message contains no CNIC | R17-d | tests/03-distribution_day.test.ts |
+| R17-e a malformed CNIC is refused as unregistered | R17-e | tests/03-distribution_day.test.ts |
+| R18-a first ration in December gets slip 1 | R18-a | tests/03-distribution_day.test.ts |
+| R18-b second ration in the same month is refused before the stock check | R18-b | tests/03-distribution_day.test.ts |
+| R18-c December and January rations are both accepted | R18-c | tests/03-distribution_day.test.ts |
+| R18-d 1 December and 31 December are the same month | R18-d | tests/03-distribution_day.test.ts |
+| R18-e 31 December and 1 January are different months | R18-e | tests/03-distribution_day.test.ts |
+| R18-f two families may collect on the same day | R18-f | tests/03-distribution_day.test.ts |
+| R18-g December 2026 and December 2027 are different months | R18-g | tests/03-distribution_day.test.ts |
+| R18-h a correction does not reset the month | R18-h | tests/03-distribution_day.test.ts |
+| R18-i a review refusal does not use up the month | R18-i | tests/03-distribution_day.test.ts |
+| R18-j the monthly limit is per desk | R18-j | tests/03-distribution_day.test.ts |
+| R18-k 30 February is refused as an invalid date | R18-k | tests/03-distribution_day.test.ts |
+| R18-l an empty date is refused | R18-l | tests/03-distribution_day.test.ts |
+| R18-m 29 February 2028 is accepted as a leap day | R18-m | tests/03-distribution_day.test.ts |
+| R18-n the date is checked before the CNIC | R18-n | tests/03-distribution_day.test.ts |
+| R18-o a short-stock refusal does not use up the month | R18-o | tests/03-distribution_day.test.ts |
+| R19-a a Small family with exactly Small stock is accepted | R19-a | tests/03-distribution_day.test.ts |
+| R19-b flour one below Small refuses the whole ration | R19-b | tests/03-distribution_day.test.ts |
+| R19-c flour one above Small is accepted and leaves 1 | R19-c | tests/03-distribution_day.test.ts |
+| R19-d rice one below Small refuses the whole ration | R19-d | tests/03-distribution_day.test.ts |
+| R19-e rice one above Small is accepted and leaves 1 | R19-e | tests/03-distribution_day.test.ts |
+| R19-f sugar one below Small refuses the whole ration | R19-f | tests/03-distribution_day.test.ts |
+| R19-g sugar one above Small is accepted and leaves 1 | R19-g | tests/03-distribution_day.test.ts |
+| R19-h oil one below Small refuses the whole ration | R19-h | tests/03-distribution_day.test.ts |
+| R19-i oil one above Small is accepted and leaves 1 | R19-i | tests/03-distribution_day.test.ts |
+| R19-j daal one below Small refuses the whole ration | R19-j | tests/03-distribution_day.test.ts |
+| R19-k daal one above Small is accepted and leaves 1 | R19-k | tests/03-distribution_day.test.ts |
+| R19-l a Large family with exactly Large stock is accepted | R19-l | tests/03-distribution_day.test.ts |
+| R19-m daal one below Large refuses the whole ration | R19-m | tests/03-distribution_day.test.ts |
+| R19-n daal one above Large is accepted and leaves 1 | R19-n | tests/03-distribution_day.test.ts |
+| R19-o a Small family is checked against Small, not Large | R19-o | tests/03-distribution_day.test.ts |
+| R19-p all stock at 0 refuses the ration | R19-p | tests/03-distribution_day.test.ts |
+| R20-a a Small ration subtracts the Small amounts | R20-a | tests/03-distribution_day.test.ts |
+| R20-b a Large ration subtracts the Large amounts | R20-b | tests/03-distribution_day.test.ts |
+| R20-c two Small rations subtract two packages | R20-c | tests/03-distribution_day.test.ts |
+| R20-d a refused Large ration deducts nothing | R20-d | tests/03-distribution_day.test.ts |
+| R20-e a Small ration subtracts exactly one package | R20-e | tests/03-distribution_day.test.ts |
+| R21-a the first ration gets slip 1 | R21-a | tests/03-distribution_day.test.ts |
+| R21-b the second ration gets slip 2 | R21-b | tests/03-distribution_day.test.ts |
+| R21-c a refusal does not use a slip number | R21-c | tests/03-distribution_day.test.ts |
+| R21-d two desks each start at slip 1 | R21-d | tests/03-distribution_day.test.ts |
+| R21-e slips do not reset in January | R21-e | tests/03-distribution_day.test.ts |
+| R21-f slips continue after the desk is reopened | R21-f | tests/03-distribution_day.test.ts |
+| R13-a 1 member gets the Small package | R13-a | tests/03-distribution_day.test.ts |
+| R13-b 4 members get Small | R13-b | tests/03-distribution_day.test.ts |
+| R13-c 5 members get Large | R13-c | tests/03-distribution_day.test.ts |
+| R13-d 20 members get Large | R13-d | tests/03-distribution_day.test.ts |
+| R13-e 4 and 5 members on the same day get Small and Large | R13-e | tests/03-distribution_day.test.ts |
+| R13-f 6 members get Large | R13-f | tests/03-distribution_day.test.ts |
+| R14-g a low-stock warning does not refuse a Large ration | R14-g | tests/03-distribution_day.test.ts |
+| R15-c exact Large stock leaves flour 0, not negative | R15-c | tests/03-distribution_day.test.ts |
+| R15-d flour 19 refuses the Large ration and stays 19 | R15-d | tests/03-distribution_day.test.ts |
+| R15-e exact Large stock leaves every item at 0 | R15-e | tests/03-distribution_day.test.ts |
+| R15-f flour 21 leaves flour 1 after a Large ration | R15-f | tests/03-distribution_day.test.ts |
+| E3-a a correction after collection keeps the ration and slip | E3-a | tests/03-distribution_day.test.ts |
 
 ## 7. Risks
 - **Contract safety:** `distribute` already exists with the exact signature, so no new public method is needed. `getData` is typed `unknown`, so the two new keys are safe, but Feature 4 will depend on the `distributions` shape; document it in the pull request.

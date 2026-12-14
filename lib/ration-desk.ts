@@ -246,26 +246,72 @@ function monthOf(date: string): string {
   return date.slice(0, 7);
 }
 
+/** Only a whole-number slip from 1 upward is usable, including after loading. */
+function parseSlip(value: unknown): number | undefined {
+  if (typeof value !== "string" || !/^\d+$/.test(value)) {
+    return undefined;
+  }
+  const slip = Number(value);
+  return Number.isSafeInteger(slip) && slip >= 1 ? slip : undefined;
+}
+
+/**
+ * Reads saved rations without trusting them. Unusable records are ignored so a
+ * damaged save cannot block the monthly check or reuse a slip (E3-a, R18, R21).
+ */
 function readDistributions(value: unknown): DistributionRecord[] {
   if (!Array.isArray(value)) {
     return [];
   }
   const out: DistributionRecord[] = [];
   for (const entry of value) {
-    if (!isRecord(entry)) {
+    if (!isRecord(entry) || typeof entry.slip !== "string") {
       continue;
     }
-    const slip = typeof entry.slip === "string" ? entry.slip : undefined;
+    const slip = entry.slip;
+    if (parseSlip(slip) === undefined) {
+      continue;
+    }
     const cnic = typeof entry.cnic === "string" ? entry.cnic : undefined;
+    if (!cnic || !/^\d{5}-\d{7}-\d$/.test(cnic)) {
+      continue;
+    }
     const name = typeof entry.name === "string" ? entry.name : undefined;
+    if (!name || name.trim() === "") {
+      continue;
+    }
     const area = typeof entry.area === "string" ? entry.area : undefined;
+    if (!area || area.trim() === "") {
+      continue;
+    }
     const members =
-      typeof entry.members === "number" && Number.isInteger(entry.members)
+      typeof entry.members === "number" && Number.isSafeInteger(entry.members)
         ? entry.members
         : undefined;
+    if (members === undefined || members < 1 || members > 20) {
+      continue;
+    }
     const date = typeof entry.date === "string" ? entry.date : undefined;
-    const pkg = readStock(entry.package);
-    if (!slip || !cnic || !name || !area || members === undefined || !date) {
+    if (!date || !isRealDate(date)) {
+      continue;
+    }
+    const savedPackage = entry.package;
+    if (!isRecord(savedPackage)) {
+      continue;
+    }
+    const packageValues = ITEMS.map((item) => savedPackage[item]);
+    if (
+      !packageValues.every(
+        (quantity) =>
+          typeof quantity === "number" &&
+          Number.isSafeInteger(quantity) &&
+          quantity >= 0,
+      )
+    ) {
+      continue;
+    }
+    const pkg = readStock(savedPackage);
+    if (!ITEMS.some((item) => pkg[item] > 0)) {
       continue;
     }
     out.push({ slip, cnic, name, area, members, date, package: pkg });
@@ -274,17 +320,18 @@ function readDistributions(value: unknown): DistributionRecord[] {
 }
 
 function readNextSlip(value: unknown, distributions: DistributionRecord[]): number {
-  if (typeof value === "number" && Number.isInteger(value) && value >= 1) {
-    return value;
-  }
+  const saved =
+    typeof value === "number" && Number.isSafeInteger(value) && value >= 1
+      ? value
+      : 0;
   let max = 0;
   for (const record of distributions) {
-    const n = Number(record.slip);
-    if (Number.isInteger(n) && n > max) {
+    const n = parseSlip(record.slip);
+    if (n !== undefined && n > max) {
       max = n;
     }
   }
-  return max + 1;
+  return Math.max(saved, max + 1);
 }
 
 /** A copy of everything a desk keeps, so no two desks share an array. */
