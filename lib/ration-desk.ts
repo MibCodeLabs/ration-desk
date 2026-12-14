@@ -46,9 +46,10 @@ export type DeskData = unknown;
  * A desk: the Feature 1 contract plus the methods for later features.
  *
  * Feature 1 owns registerFamily, getFamily, getFamilies, correctFamily,
- * getAreas and addArea. addStock, getStock, getLowStockItems, distribute and
- * getMonthlyReport belong to Features 2-4: until those features are built they
- * are explicit "Not built yet" stubs, so nothing pretends to work.
+ * getAreas and addArea. Feature 2 owns addStock, getStock and
+ * getLowStockItems. distribute and getMonthlyReport belong to Features 3-4:
+ * until those features are built they are explicit "Not built yet" stubs, so
+ * nothing pretends to work.
  *
  * Status values in code are "eligible", "review" and "not_eligible"; the
  * screens show "not eligible".
@@ -95,6 +96,8 @@ function statusFor(members: number, income: number): Status {
 type DeskState = {
   areas: string[];
   families: Family[];
+  /** Whole units per item. Always all five keys, never negative. */
+  stock: Record<Item, number>;
   /** Keys saved by later features, kept as they are so those features keep their data. */
   rest: Record<string, unknown>;
 };
@@ -162,9 +165,52 @@ function checkFamily(
   return { ok: true };
 }
 
+/** Messages shared by the stock rules. */
+const QUANTITY_ERROR = "Quantity must be a whole number above 0";
+const ITEM_ERROR = "Item must be one of: flour, rice, sugar, oil, daal";
+
+/** True only for the five exact names in R11, including case. */
+function isItem(value: string): value is Item {
+  return (ITEMS as readonly string[]).includes(value);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
+
+/** A fresh stock record in R11 order: all five items at 0. */
+function zeroStock(): Record<Item, number> {
+  return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+}
+
+/**
+ * Reads saved stock without trusting it: a missing item is 0 and a value that
+ * is not a non-negative whole number is 0. New input is validated by addStock.
+ */
+function readStock(value: unknown): Record<Item, number> {
+  const stock = zeroStock();
+  if (!isRecord(value)) {
+    return stock;
+  }
+
+  for (const item of ITEMS) {
+    const quantity = value[item];
+    if (typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0) {
+      stock[item] = quantity;
+    }
+  }
+
+  return stock;
+}
+
+/** R13: the package handed out for a family size. Feature 3 uses these amounts. */
+const PACKAGES: Record<"small" | "large", Record<Item, number>> = {
+  small: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
+  large: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
+};
+
+/** R14: an item is low at or below one Large package; one source, no second copy. */
+const LOW_STOCK_AT = PACKAGES.large;
 
 /** A copy of everything a desk keeps, so no two desks share an array. */
 function readDeskState(saved: DeskData): DeskState {
@@ -177,11 +223,13 @@ function readDeskState(saved: DeskData): DeskState {
         .filter(isRecord)
         .map((family) => ({ ...family }) as unknown as Family)
     : [];
+  const stock = readStock(source.stock);
 
   delete source.areas;
   delete source.families;
+  delete source.stock;
 
-  return { areas, families, rest: source };
+  return { areas, families, stock, rest: source };
 }
 
 /**
@@ -268,6 +316,24 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return { ok: true };
   }
 
+  function addStock(item: string, quantity: number): Result {
+    if (!isItem(item)) {
+      return { ok: false, error: ITEM_ERROR };
+    }
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      return { ok: false, error: QUANTITY_ERROR };
+    }
+
+    state.stock[item] += quantity;
+
+    return { ok: true };
+  }
+
+  function getLowStockItems(): Item[] {
+    return ITEMS.filter((item) => state.stock[item] <= LOW_STOCK_AT[item]);
+  }
+
   return {
     registerFamily,
     getFamily,
@@ -275,15 +341,16 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     correctFamily,
     addArea,
     getAreas: () => [...state.areas],
-    addStock: notBuilt,
-    getStock: notBuilt,
-    getLowStockItems: notBuilt,
+    addStock,
+    getStock: () => ({ ...state.stock }),
+    getLowStockItems,
     distribute: notBuilt,
     getMonthlyReport: notBuilt,
     getData: () => ({
       ...state.rest,
       areas: [...state.areas],
       families: state.families.map((family) => ({ ...family })),
+      stock: { ...state.stock },
     }),
   };
 }
