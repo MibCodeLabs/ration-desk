@@ -93,11 +93,25 @@ function statusFor(members: number, income: number): Status {
   return "not_eligible";
 }
 
+type DistributionRecord = {
+  slip: string;
+  cnic: string;
+  name: string;
+  area: string;
+  members: number;
+  date: string;
+  package: Record<Item, number>;
+};
+
 type DeskState = {
   areas: string[];
   families: Family[];
   /** Whole units per item. Always all five keys, never negative. */
   stock: Record<Item, number>;
+  /** One snapshot per successful ration. Kept as given on the day (E3). */
+  distributions: DistributionRecord[];
+  /** Next slip number to assign on success. Whole number starting at 1. */
+  nextSlip: number;
   /** Keys saved by later features, kept as they are so those features keep their data. */
   rest: Record<string, unknown>;
 };
@@ -212,6 +226,67 @@ const PACKAGES: Record<"small" | "large", Record<Item, number>> = {
 /** R14: an item is low at or below one Large package; one source, no second copy. */
 const LOW_STOCK_AT = PACKAGES.large;
 
+function isRealDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  const [yearText, monthText, dayText] = value.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+function monthOf(date: string): string {
+  return date.slice(0, 7);
+}
+
+function readDistributions(value: unknown): DistributionRecord[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  const out: DistributionRecord[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) {
+      continue;
+    }
+    const slip = typeof entry.slip === "string" ? entry.slip : undefined;
+    const cnic = typeof entry.cnic === "string" ? entry.cnic : undefined;
+    const name = typeof entry.name === "string" ? entry.name : undefined;
+    const area = typeof entry.area === "string" ? entry.area : undefined;
+    const members =
+      typeof entry.members === "number" && Number.isInteger(entry.members)
+        ? entry.members
+        : undefined;
+    const date = typeof entry.date === "string" ? entry.date : undefined;
+    const pkg = readStock(entry.package);
+    if (!slip || !cnic || !name || !area || members === undefined || !date) {
+      continue;
+    }
+    out.push({ slip, cnic, name, area, members, date, package: pkg });
+  }
+  return out;
+}
+
+function readNextSlip(value: unknown, distributions: DistributionRecord[]): number {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 1) {
+    return value;
+  }
+  let max = 0;
+  for (const record of distributions) {
+    const n = Number(record.slip);
+    if (Number.isInteger(n) && n > max) {
+      max = n;
+    }
+  }
+  return max + 1;
+}
+
 /** A copy of everything a desk keeps, so no two desks share an array. */
 function readDeskState(saved: DeskData): DeskState {
   const source = isRecord(saved) ? { ...saved } : {};
@@ -224,12 +299,16 @@ function readDeskState(saved: DeskData): DeskState {
         .map((family) => ({ ...family }) as unknown as Family)
     : [];
   const stock = readStock(source.stock);
+  const distributions = readDistributions(source.distributions);
+  const nextSlip = readNextSlip(source.nextSlip, distributions);
 
   delete source.areas;
   delete source.families;
   delete source.stock;
+  delete source.distributions;
+  delete source.nextSlip;
 
-  return { areas, families, stock, rest: source };
+  return { areas, families, stock, distributions, nextSlip, rest: source };
 }
 
 /**
@@ -241,6 +320,24 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
   function notBuilt(): never {
     throw new Error("Not built yet");
+  }
+
+  function distribute(
+    cnic: string,
+    date: string,
+  ): Result<{ slip: string; package: Record<Item, number> }> {
+    // R18: date checked first
+    if (!isRealDate(date)) {
+      return { ok: false, error: "Date must be a real date in YYYY-MM-DD form" };
+    }
+
+    // R17: registered at this desk
+    const family = state.families.find((savedFamily) => savedFamily.cnic === cnic);
+    if (!family) {
+      return { ok: false, error: "No family is registered with this CNIC" };
+    }
+
+    return { ok: false, error: "Not built yet" };
   }
 
   function registerFamily(input: FamilyInput): Result<{ status: Status }> {
@@ -344,7 +441,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     addStock,
     getStock: () => ({ ...state.stock }),
     getLowStockItems,
-    distribute: notBuilt,
+    distribute,
     getMonthlyReport: notBuilt,
     getData: () => ({
       ...state.rest,
