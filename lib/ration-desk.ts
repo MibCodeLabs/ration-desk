@@ -46,9 +46,10 @@ export type DeskData = unknown;
  * A desk: the Feature 1 contract plus the methods for later features.
  *
  * Feature 1 owns registerFamily, getFamily, getFamilies, correctFamily,
- * getAreas and addArea. addStock, getStock, getLowStockItems, distribute and
- * getMonthlyReport belong to Features 2-4: until those features are built they
- * are explicit "Not built yet" stubs, so nothing pretends to work.
+ * getAreas and addArea. Feature 2 owns addStock, getStock and
+ * getLowStockItems. distribute and getMonthlyReport belong to Features 3-4:
+ * until those features are built they are explicit "Not built yet" stubs, so
+ * nothing pretends to work.
  *
  * Status values in code are "eligible", "review" and "not_eligible"; the
  * screens show "not eligible".
@@ -95,6 +96,8 @@ function statusFor(members: number, income: number): Status {
 type DeskState = {
   areas: string[];
   families: Family[];
+  /** Whole units per item. Always all five keys, never negative. */
+  stock: Record<Item, number>;
   /** Keys saved by later features, kept as they are so those features keep their data. */
   rest: Record<string, unknown>;
 };
@@ -166,6 +169,31 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+/** A fresh stock record in R11 order: all five items at 0. */
+function zeroStock(): Record<Item, number> {
+  return { flour: 0, rice: 0, sugar: 0, oil: 0, daal: 0 };
+}
+
+/**
+ * Reads saved stock without trusting it: a missing item is 0 and a value that
+ * is not a non-negative whole number is 0. New input is validated by addStock.
+ */
+function readStock(value: unknown): Record<Item, number> {
+  const stock = zeroStock();
+  if (!isRecord(value)) {
+    return stock;
+  }
+
+  for (const item of ITEMS) {
+    const quantity = value[item];
+    if (typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0) {
+      stock[item] = quantity;
+    }
+  }
+
+  return stock;
+}
+
 /** A copy of everything a desk keeps, so no two desks share an array. */
 function readDeskState(saved: DeskData): DeskState {
   const source = isRecord(saved) ? { ...saved } : {};
@@ -177,11 +205,13 @@ function readDeskState(saved: DeskData): DeskState {
         .filter(isRecord)
         .map((family) => ({ ...family }) as unknown as Family)
     : [];
+  const stock = readStock(source.stock);
 
   delete source.areas;
   delete source.families;
+  delete source.stock;
 
-  return { areas, families, rest: source };
+  return { areas, families, stock, rest: source };
 }
 
 /**
@@ -276,7 +306,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     addArea,
     getAreas: () => [...state.areas],
     addStock: notBuilt,
-    getStock: notBuilt,
+    getStock: () => ({ ...state.stock }),
     getLowStockItems: notBuilt,
     distribute: notBuilt,
     getMonthlyReport: notBuilt,
@@ -284,6 +314,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       ...state.rest,
       areas: [...state.areas],
       families: state.families.map((family) => ({ ...family })),
+      stock: { ...state.stock },
     }),
   };
 }
