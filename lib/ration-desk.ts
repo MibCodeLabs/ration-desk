@@ -354,6 +354,14 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return { ok: false, error: "This family already received ration this month" };
     }
 
+    // R19: package by size, stock must be enough
+    const pkg = family.members <= 4 ? { ...PACKAGES.small } : { ...PACKAGES.large };
+    for (const item of ITEMS) {
+      if (state.stock[item] < pkg[item]) {
+        return { ok: false, error: "Not enough stock for this family's package" };
+      }
+    }
+
     return { ok: false, error: "Not built yet" };
   }
 
