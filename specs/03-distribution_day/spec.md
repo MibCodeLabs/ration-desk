@@ -1,7 +1,7 @@
 # Spec: Distribution day
 
 - Feature: 03 Distribution day
-- Status: Draft
+- Status: Done
 <!-- Draft = being written. Checked = you checked it against the brief. Done = merged. -->
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
@@ -186,3 +186,4 @@ The package-by-size rule comes from R13/R19 in the brief. The per-family once-a-
 
 ## 8. Change log
 - v1 (2026-12-14): first version. Client answers recorded: check order, exact refusal messages, continuous per-desk slip numbers, only successful rations count for the month, calendar-month definition, and invalid date refused.
+- v2 (2026-12-14): readiness review closed. Saved rations and slip counters are hardened against damaged data, the home link is in place, documented test filenames match the suite, and verification is recorded in `tasks.md`.
