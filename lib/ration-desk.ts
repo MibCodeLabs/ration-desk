@@ -217,11 +217,13 @@ function readStock(value: unknown): Record<Item, number> {
   return stock;
 }
 
-/** R13: the package handed out for a family size. Feature 3 uses these amounts. */
-const PACKAGES: Record<"small" | "large", Record<Item, number>> = {
-  small: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
-  large: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
-};
+/** R13: the package handed out for a family size. Exported read-only for the screen. */
+export const PACKAGES: Readonly<
+  Record<"small" | "large", Readonly<Record<Item, number>>>
+> = Object.freeze({
+  small: Object.freeze({ flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 }),
+  large: Object.freeze({ flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 }),
+});
 
 /** R14: an item is low at or below one Large package; one source, no second copy. */
 const LOW_STOCK_AT = PACKAGES.large;

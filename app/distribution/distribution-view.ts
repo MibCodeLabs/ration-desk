@@ -26,3 +26,19 @@ export function toPackageRows(pkg: Record<Item, number>): PackageRow[] {
 export function maskFamilyCnic(cnic: string): string {
   return maskCnic(cnic);
 }
+
+export type PackageSize = "small" | "large";
+
+export type PackageSizeRows = {
+  size: PackageSize;
+  label: string;
+  rows: PackageRow[];
+};
+
+export function toAllPackageSizes(): PackageSizeRows[] {
+  throw new Error("Not built yet");
+}
+
+export function formatCnicInput(value: string): string {
+  throw new Error("Not built yet");
+}
