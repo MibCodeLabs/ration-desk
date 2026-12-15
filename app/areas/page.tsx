@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { deskAction, loadDesk } from "@/app/desk-storage";
 import type { RationDesk } from "@/lib/ration-desk";
 
 type Message = { ok: boolean; text: string };
@@ -16,7 +16,9 @@ export default function AreasPage() {
   const [, refresh] = useState(0);
 
   useEffect(() => {
-    setDesk(loadDesk());
+    void (async () => {
+      setDesk(await loadDesk());
+    })();
   }, []);
 
   if (!desk) {
@@ -28,20 +30,15 @@ export default function AreasPage() {
     );
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) {
-      return;
-    }
-
-    const result = desk.addArea(name);
-
+    if (!desk) return;
+    const result = await deskAction<{ ok: boolean; error?: string }>({ type: "addArea", name });
     if (!result.ok) {
-      setMessage({ ok: false, text: result.error });
+      setMessage({ ok: false, text: result.error || "Could not add area." });
       return;
     }
-
-    saveDesk(desk);
+    setDesk(await loadDesk());
     setName("");
     setMessage({ ok: true, text: "Area added." });
     refresh((count) => count + 1);
@@ -53,20 +50,15 @@ export default function AreasPage() {
     setMessage(null);
   }
 
-  function submitRename(event: FormEvent<HTMLFormElement>, oldName: string) {
+  async function submitRename(event: FormEvent<HTMLFormElement>, oldName: string) {
     event.preventDefault();
     if (!desk) return;
-    const fn = (desk as unknown as { renameArea?: (oldName: string, newName: string) => { ok: boolean; error?: string } }).renameArea;
-    if (!fn) {
-      setMessage({ ok: false, text: "Rename is not available." });
-      return;
-    }
-    const result = fn(oldName, renameValue);
+    const result = await deskAction<{ ok: boolean; error?: string }>({ type: "renameArea", oldName, newName: renameValue });
     if (!result.ok) {
       setMessage({ ok: false, text: result.error || "Could not rename area." });
       return;
     }
-    saveDesk(desk);
+    setDesk(await loadDesk());
     setRenaming(null);
     setRenameValue("");
     setMessage({ ok: true, text: "Area updated." });

@@ -1,39 +1,25 @@
-import { createRationDesk } from "@/lib/ration-desk";
-import type { RationDesk } from "@/lib/ration-desk";
+"use client";
 
-/**
- * Where the page keeps the desk between visits. This is the storage layer only:
- * the rules stay in lib/ration-desk.ts and this file never changes them.
- */
-const STORAGE_KEY = "ration-desk";
+import { createRationDesk, type RationDesk } from "@/lib/ration-desk";
 
-/** Loads the saved desk, or a fresh one on the first visit. */
-export function loadDesk(): RationDesk {
-  if (typeof window === "undefined") {
-    return createRationDesk();
+export async function loadDesk(): Promise<RationDesk> {
+  const response = await fetch("/api/desk", { cache: "no-store" });
+  const json = (await response.json()) as { ok: boolean; data?: unknown; error?: string };
+  if (!response.ok || !json.ok) {
+    throw new Error(json.error || "Could not load desk data.");
   }
-
-  let saved: unknown;
-
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    saved = raw ? JSON.parse(raw) : undefined;
-  } catch {
-    saved = undefined;
-  }
-
-  return createRationDesk(saved);
+  return createRationDesk(json.data);
 }
 
-/** Saves the desk so the next visit and the other screen see the same data. */
-export function saveDesk(desk: RationDesk): void {
-  if (typeof window === "undefined") {
-    return;
+export async function deskAction<T>(body: unknown): Promise<T> {
+  const response = await fetch("/api/desk", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = (await response.json()) as T & { error?: string; ok?: boolean };
+  if (!response.ok) {
+    throw new Error((json as { error?: string }).error || "Could not save desk data.");
   }
-
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(desk.getData()));
-  } catch {
-    // Storage can be full or blocked; the desk still works for this visit.
-  }
+  return json;
 }

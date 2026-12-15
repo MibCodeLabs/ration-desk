@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { deskAction, loadDesk } from "@/app/desk-storage";
 import {
   formatCnicInput,
   maskFamilyCnic,
@@ -32,7 +32,7 @@ export default function DistributionPage() {
   const [, refresh] = useState(0);
 
   useEffect(() => {
-    setDesk(loadDesk());
+    void (async () => { setDesk(await loadDesk()); })();
   }, []);
 
   if (!desk) {
@@ -47,23 +47,24 @@ export default function DistributionPage() {
   const stockRows = toStockRows(desk.getStock(), desk.getLowStockItems());
   const packageSizes = toAllPackageSizes();
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) {
-      return;
-    }
+    if (!desk) return;
 
-    const result = desk.distribute(cnic, date);
+    const result = await deskAction<{ ok: true; slip: string; package: Record<Item, number> } | { ok: false; error: string }>({ type: "distribute", cnic, date });
 
     if (!result.ok) {
+      const loaded = await loadDesk().catch(() => null);
+      if (loaded) setDesk(loaded);
       setSuccess(null);
       setMessage({ ok: false, text: result.error });
       refresh((count) => count + 1);
       return;
     }
 
-    saveDesk(desk);
-    const family = desk.getFamily(cnic);
+    const loaded = await loadDesk();
+    setDesk(loaded);
+    const family = loaded.getFamily(cnic);
     setSuccess({
       slip: result.slip,
       familyName: family?.name ?? "",

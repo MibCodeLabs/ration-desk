@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { deskAction, loadDesk } from "@/app/desk-storage";
 import { STATUS_LABEL } from "@/app/families/status-label";
 import { toFamilyView } from "@/app/families/family-view";
 import { formatCnicInput } from "@/app/distribution/distribution-view";
@@ -58,9 +58,11 @@ export default function FamiliesPage() {
   const [, refresh] = useState(0);
 
   useEffect(() => {
-    const loaded = loadDesk();
-    setDesk(loaded);
-    setValues((current) => ({ ...current, area: loaded.getAreas()[0] ?? "" }));
+    void (async () => {
+      const loaded = await loadDesk();
+      setDesk(loaded);
+      setValues((current) => ({ ...current, area: loaded.getAreas()[0] ?? "" }));
+    })();
   }, []);
 
   if (!desk) {
@@ -84,7 +86,7 @@ export default function FamiliesPage() {
     setValues((current) => ({ ...current, [field]: next }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!desk) {
       return;
@@ -97,17 +99,25 @@ export default function FamiliesPage() {
     };
 
     const result = correcting
-      ? desk.correctFamily(correcting.cnic, input)
-      : desk.registerFamily(input);
+      ? await deskAction<{ ok: true; status: Family["status"] } | { ok: false; error: string }>({
+          type: "correctFamily",
+          cnic: correcting.cnic,
+          input,
+        })
+      : await deskAction<{ ok: true; status: Family["status"] } | { ok: false; error: string }>({
+          type: "registerFamily",
+          input,
+        });
 
     if (!result.ok) {
       setMessage({ ok: false, text: result.error });
       return;
     }
 
-    saveDesk(desk);
+    const loaded = await loadDesk();
+    setDesk(loaded);
     setCorrecting(null);
-    setValues({ ...EMPTY_FORM, area: values.area });
+    setValues({ ...EMPTY_FORM, area: values.area || loaded.getAreas()[0] || "" });
     setMessage({
       ok: true,
       text: `${correcting ? "Family updated" : "Family saved"}. Status: ${

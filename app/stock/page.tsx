@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { deskAction, loadDesk } from "@/app/desk-storage";
 import { toStockRows } from "@/app/stock/stock-view";
 import type { RationDesk } from "@/lib/ration-desk";
 
@@ -23,7 +23,7 @@ export default function StockPage() {
   const [, refresh] = useState(0);
 
   useEffect(() => {
-    setDesk(loadDesk());
+    void (async () => { setDesk(await loadDesk()); })();
   }, []);
 
   if (!desk) {
@@ -37,20 +37,15 @@ export default function StockPage() {
 
   const rows = toStockRows(desk.getStock(), desk.getLowStockItems());
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) {
-      return;
-    }
-
-    const result = desk.addStock(item, numberOrNaN(quantity));
-
+    if (!desk) return;
+    const result = await deskAction<{ ok: boolean; error?: string }>({ type: "addStock", item, quantity: numberOrNaN(quantity) });
     if (!result.ok) {
-      setMessage({ ok: false, text: result.error });
+      setMessage({ ok: false, text: result.error || "Could not add stock." });
       return;
     }
-
-    saveDesk(desk);
+    setDesk(await loadDesk());
     setQuantity("");
     setMessage({ ok: true, text: "Stock added." });
     refresh((count) => count + 1);

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { loadDesk } from "@/app/desk-storage";
 import {
   reportFilename,
   toCsv,
@@ -21,7 +21,7 @@ export default function MonthlyReportPage() {
   const [message, setMessage] = useState<Message | null>(null);
 
   useEffect(() => {
-    setDesk(loadDesk());
+    void (async () => { setDesk(await loadDesk()); })();
   }, []);
 
   if (!desk) {
@@ -33,16 +33,16 @@ export default function MonthlyReportPage() {
     );
   }
 
-  function generate(event: FormEvent<HTMLFormElement>) {
+  async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!desk) {
       return;
     }
 
     try {
-      const next = desk.getMonthlyReport(month);
-      // saveDesk keeps storage in sync with the desk object (no new data, but harmless).
-      saveDesk(desk);
+      const loaded = await loadDesk();
+      setDesk(loaded);
+      const next = loaded.getMonthlyReport(month);
       setReport(next);
       setReportMonth(month);
       setMessage(null);
