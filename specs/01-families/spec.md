@@ -178,4 +178,5 @@ Volunteers at the welfare desk need one clean record per family, taken once at t
 | Is a name made only of digits accepted? | Yes; a name only has to be not empty. |
 
 ## 8. Change log
+- v2 (2026-12-15): approved UI/DB refinement update (A1): areas may be renamed; rename updates existing references; areas still cannot be removed.
 - v1: first version. Client follow-up: unique phone (R3 note), managed areas with a separate add step (R4 note, A1–A4), corrections (E1–E3).
