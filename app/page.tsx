@@ -1,27 +1,54 @@
 import Link from "next/link";
 
+const SECTIONS = [
+  {
+    href: "/families",
+    title: "Families",
+    description: "Register families, correct details, and see eligibility status.",
+  },
+  {
+    href: "/areas",
+    title: "Areas",
+    description: "Manage the desk's service areas.",
+  },
+  {
+    href: "/stock",
+    title: "Stock",
+    description: "Track food quantities and see low-stock warnings.",
+  },
+  {
+    href: "/distribution",
+    title: "Distribution",
+    description: "Give ration to eligible families and record a slip.",
+  },
+  {
+    href: "/monthly-report",
+    title: "Monthly report",
+    description: "Review monthly distributions and download the CSV report.",
+  },
+] as const;
+
 export default function Home() {
   return (
     <main>
-      <h1>Ration Desk</h1>
-      <p>Register families, keep their details correct, manage the desk&apos;s areas, and track food stock.</p>
-      <ul>
-        <li>
-          <Link href="/families">Families</Link>
-        </li>
-        <li>
-          <Link href="/areas">Areas</Link>
-        </li>
-        <li>
-          <Link href="/stock">Stock</Link>
-        </li>
-        <li>
-          <Link href="/distribution">Distribution</Link>
-        </li>
-        <li>
-          <Link href="/monthly-report">Monthly report</Link>
-        </li>
-      </ul>
+      <section className="page-intro">
+        <p className="eyebrow">Welfare desk</p>
+        <h1>Ration Desk</h1>
+        <p className="lead">
+          Register families, keep their details correct, manage areas, track food stock, and record
+          monthly ration distribution.
+        </p>
+      </section>
+
+      <section className="card-grid" aria-label="Desk sections">
+        {SECTIONS.map((section) => (
+          <Link key={section.href} className="card card-link" href={section.href}>
+            <h2>{section.title}</h2>
+            <p>{section.description}</p>
+            <span className="card-cta">Open {section.title}</span>
+          </Link>
+        ))}
+      </section>
     </main>
   );
 }
