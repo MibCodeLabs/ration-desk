@@ -79,8 +79,9 @@ export default function DistributionPage() {
   return (
     <main>
       <h1>Distribution</h1>
-      <p>Give ration to an eligible family. The full CNIC is never shown in the result.</p>
+      <p className="page-description">Give ration to an eligible family. The full CNIC is never shown in the result.</p>
 
+      <section className="card">
       <form onSubmit={submit}>
         <h2>Give ration</h2>
         <p>
@@ -109,6 +110,7 @@ export default function DistributionPage() {
           <button type="submit">Give ration</button>
         </p>
       </form>
+      </section>
 
       {message ? (
         <p role={message.ok ? "status" : "alert"}>
@@ -116,11 +118,12 @@ export default function DistributionPage() {
         </p>
       ) : null}
 
-      <section>
+      <section className="card">
         <h2>Package sizes</h2>
         {packageSizes.map((size) => (
           <div key={size.size}>
             <h3>{size.label}</h3>
+            <div className="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -137,17 +140,19 @@ export default function DistributionPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         ))}
       </section>
 
       {success ? (
-        <section>
+        <section className="card">
           <h2>Slip {success.slip}</h2>
           <p>Family: {success.familyName}</p>
           <p>CNIC: {success.maskedCnic}</p>
           <p>Area: {success.area}</p>
           <p>Members: {success.members}</p>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -164,31 +169,34 @@ export default function DistributionPage() {
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       ) : null}
 
-      <section>
+      <section className="card">
         <h2>Current stock</h2>
+        <div className="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Item</th>
               <th>Unit</th>
               <th>Quantity</th>
-              <th>Warning</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {stockRows.map((row) => (
-              <tr key={row.item}>
+              <tr key={row.item} className={row.low ? "low-stock-row" : undefined} title={row.low ? "Running low" : undefined}>
                 <td>{row.label}</td>
                 <td>{row.unit}</td>
                 <td>{row.quantity}</td>
-                <td>{row.low ? "Running low" : ""}</td>
+                <td>{row.low ? <span className="low-stock-label" title="Running low">Running low</span> : <span className="muted">OK</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       </section>
     </main>
   );

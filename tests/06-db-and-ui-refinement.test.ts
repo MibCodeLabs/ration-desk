@@ -47,12 +47,12 @@ describe("R34: rename an area and keep references consistent (A1)", () => {
 
     const empty = (desk as unknown as { renameArea: (oldName: string, newName: string) => { ok: boolean; error?: string } }).renameArea("Korangi", "   ");
     expect(empty.ok).toBe(false);
-    if (!empty.ok) expect(empty.error.trim().length).toBeGreaterThan(0);
+    if (!empty.ok) expect((empty.error ?? "").trim().length).toBeGreaterThan(0);
     expect(desk.getAreas()).toEqual(before);
 
     const duplicate = (desk as unknown as { renameArea: (oldName: string, newName: string) => { ok: boolean; error?: string } }).renameArea("Korangi", "Lyari");
     expect(duplicate.ok).toBe(false);
-    if (!duplicate.ok) expect(duplicate.error.trim().length).toBeGreaterThan(0);
+    if (!duplicate.ok) expect((duplicate.error ?? "").trim().length).toBeGreaterThan(0);
     expect(desk.getAreas()).toEqual(before);
   });
 

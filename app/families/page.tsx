@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { loadDesk, saveDesk } from "@/app/desk-storage";
 import { STATUS_LABEL } from "@/app/families/status-label";
 import { toFamilyView } from "@/app/families/family-view";
+import { formatCnicInput } from "@/app/distribution/distribution-view";
 import type { Family, FamilyInput, RationDesk } from "@/lib/ration-desk";
 
 type FormValues = {
@@ -29,6 +30,11 @@ type Message = { ok: boolean; text: string };
 
 function numberOrNaN(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
+}
+
+function digitsOnly(value: string, maxLength?: number): string {
+  const digits = value.replace(/\D/g, "");
+  return typeof maxLength === "number" ? digits.slice(0, maxLength) : digits;
 }
 
 function toInput(values: FormValues): FamilyInput {
@@ -67,7 +73,15 @@ export default function FamiliesPage() {
   }
 
   function update(field: keyof FormValues, value: string) {
-    setValues((current) => ({ ...current, [field]: value }));
+    const next =
+      field === "cnic"
+        ? formatCnicInput(value)
+        : field === "phone"
+          ? digitsOnly(value, 11)
+          : field === "members" || field === "income"
+            ? digitsOnly(value)
+            : value;
+    setValues((current) => ({ ...current, [field]: next }));
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -128,7 +142,9 @@ export default function FamiliesPage() {
   return (
     <main>
       <h1>Families</h1>
+      <p className="page-description">Add or update family information.</p>
 
+      <section className="card">
       <form onSubmit={submit}>
         <h2>{correcting ? "Correct a family" : "Register a family"}</h2>
         {correcting ? (
@@ -152,6 +168,8 @@ export default function FamiliesPage() {
             <br />
             <input
               value={values.cnic}
+              inputMode="numeric"
+              maxLength={15}
               placeholder={
                 correcting
                   ? `blank keeps ${correcting.maskedCnic}`
@@ -168,6 +186,8 @@ export default function FamiliesPage() {
             <input
               value={values.phone}
               placeholder="03001234567"
+              inputMode="numeric"
+              maxLength={11}
               onChange={(event) => update("phone", event.target.value)}
             />
           </label>
@@ -221,6 +241,7 @@ export default function FamiliesPage() {
           ) : null}
         </p>
       </form>
+      </section>
 
       {message ? (
         <p role={message.ok ? "status" : "alert"}>
@@ -228,11 +249,12 @@ export default function FamiliesPage() {
         </p>
       ) : null}
 
-      <section>
+      <section className="card">
         <h2>Registered families</h2>
         {desk.getFamilies().length === 0 ? (
           <p>No families yet.</p>
         ) : (
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -269,6 +291,7 @@ export default function FamiliesPage() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </section>
     </main>
