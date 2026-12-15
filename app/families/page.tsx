@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { deskAction, loadDesk } from "@/app/desk-storage";
 import { STATUS_LABEL } from "@/app/families/status-label";
 import { toFamilyView } from "@/app/families/family-view";
+import { formatCnicInput } from "@/app/distribution/distribution-view";
 import type { Family, FamilyInput, RationDesk } from "@/lib/ration-desk";
 
 type FormValues = {
@@ -31,6 +32,11 @@ function numberOrNaN(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
 }
 
+function digitsOnly(value: string, maxLength?: number): string {
+  const digits = value.replace(/\D/g, "");
+  return typeof maxLength === "number" ? digits.slice(0, maxLength) : digits;
+}
+
 function toInput(values: FormValues): FamilyInput {
   return {
     name: values.name,
@@ -52,9 +58,11 @@ export default function FamiliesPage() {
   const [, refresh] = useState(0);
 
   useEffect(() => {
-    const loaded = loadDesk();
-    setDesk(loaded);
-    setValues((current) => ({ ...current, area: loaded.getAreas()[0] ?? "" }));
+    void (async () => {
+      const loaded = await loadDesk();
+      setDesk(loaded);
+      setValues((current) => ({ ...current, area: loaded.getAreas()[0] ?? "" }));
+    })();
   }, []);
 
   if (!desk) {
@@ -67,10 +75,18 @@ export default function FamiliesPage() {
   }
 
   function update(field: keyof FormValues, value: string) {
-    setValues((current) => ({ ...current, [field]: value }));
+    const next =
+      field === "cnic"
+        ? formatCnicInput(value)
+        : field === "phone"
+          ? digitsOnly(value, 11)
+          : field === "members" || field === "income"
+            ? digitsOnly(value)
+            : value;
+    setValues((current) => ({ ...current, [field]: next }));
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!desk) {
       return;
@@ -83,17 +99,25 @@ export default function FamiliesPage() {
     };
 
     const result = correcting
-      ? desk.correctFamily(correcting.cnic, input)
-      : desk.registerFamily(input);
+      ? await deskAction<{ ok: true; status: Family["status"] } | { ok: false; error: string }>({
+          type: "correctFamily",
+          cnic: correcting.cnic,
+          input,
+        })
+      : await deskAction<{ ok: true; status: Family["status"] } | { ok: false; error: string }>({
+          type: "registerFamily",
+          input,
+        });
 
     if (!result.ok) {
       setMessage({ ok: false, text: result.error });
       return;
     }
 
-    saveDesk(desk);
+    const loaded = await loadDesk();
+    setDesk(loaded);
     setCorrecting(null);
-    setValues({ ...EMPTY_FORM, area: values.area });
+    setValues({ ...EMPTY_FORM, area: values.area || loaded.getAreas()[0] || "" });
     setMessage({
       ok: true,
       text: `${correcting ? "Family updated" : "Family saved"}. Status: ${
@@ -128,7 +152,9 @@ export default function FamiliesPage() {
   return (
     <main>
       <h1>Families</h1>
+      <p className="page-description">Add or update family information.</p>
 
+      <section className="card">
       <form onSubmit={submit}>
         <h2>{correcting ? "Correct a family" : "Register a family"}</h2>
         {correcting ? (
@@ -152,6 +178,8 @@ export default function FamiliesPage() {
             <br />
             <input
               value={values.cnic}
+              inputMode="numeric"
+              maxLength={15}
               placeholder={
                 correcting
                   ? `blank keeps ${correcting.maskedCnic}`
@@ -168,6 +196,8 @@ export default function FamiliesPage() {
             <input
               value={values.phone}
               placeholder="03001234567"
+              inputMode="numeric"
+              maxLength={11}
               onChange={(event) => update("phone", event.target.value)}
             />
           </label>
@@ -221,6 +251,7 @@ export default function FamiliesPage() {
           ) : null}
         </p>
       </form>
+      </section>
 
       {message ? (
         <p role={message.ok ? "status" : "alert"}>
@@ -228,11 +259,12 @@ export default function FamiliesPage() {
         </p>
       ) : null}
 
-      <section>
+      <section className="card">
         <h2>Registered families</h2>
         {desk.getFamilies().length === 0 ? (
           <p>No families yet.</p>
         ) : (
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -269,6 +301,7 @@ export default function FamiliesPage() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </section>
     </main>

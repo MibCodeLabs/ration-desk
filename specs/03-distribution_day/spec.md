@@ -202,5 +202,6 @@ On distribution day, a volunteer hands the correct food package to a family that
 The package-by-size rule comes from R13/R19 in the brief. The per-family once-a-month limit comes from R18. No supervisor override is included because R16 refuses review families.
 
 ## 8. Change log
+- v2 (2026-12-15): approved refinement (R36/B1): short-stock refusal keeps R19 condition/"nothing changes" but message lists all short items with amount and unit.
 - v1 (2026-12-14): first version. Client answers recorded: check order, exact refusal messages, continuous per-desk slip numbers, only successful rations count for the month, calendar-month definition, and invalid date refused.
 - v2 (2026-12-14): readiness review closed. Saved rations and slip counters are hardened against damaged data, the home link is in place, documented test filenames match the suite, and verification is recorded in `tasks.md`.

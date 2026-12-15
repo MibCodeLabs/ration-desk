@@ -39,6 +39,7 @@ const NOT_ELIGIBLE = "Family is not eligible for ration";
 const NO_FAMILY = "No family is registered with this CNIC";
 const ALREADY_THIS_MONTH = "This family already received ration this month";
 const SHORT_STOCK = "Not enough stock for this family's package";
+const SHORT_STOCK_DETAIL = /Not enough stock for this family's package/;
 const BAD_DATE = "Date must be a real date in YYYY-MM-DD form";
 
 let sequence = 0;
@@ -445,7 +446,7 @@ describe("R18: once per family per calendar month", () => {
     const family = register(desk, { members: 4, income: 20000 });
 
     const refusal = expectRefused(desk.distribute(family.cnic, "2026-12-05"));
-    expect(refusal).toBe(SHORT_STOCK);
+    expect(refusal).toContain(SHORT_STOCK);
 
     const added = desk.addStock("flour", 1);
     expect(added.ok).toBe(true);
@@ -474,7 +475,7 @@ describe("R19: the package must be fully in stock", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectNothingChanged(desk, before);
   });
 
@@ -494,7 +495,7 @@ describe("R19: the package must be fully in stock", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectNothingChanged(desk, before);
   });
 
@@ -514,7 +515,7 @@ describe("R19: the package must be fully in stock", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectNothingChanged(desk, before);
   });
 
@@ -534,7 +535,7 @@ describe("R19: the package must be fully in stock", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectNothingChanged(desk, before);
   });
 
@@ -554,7 +555,7 @@ describe("R19: the package must be fully in stock", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectNothingChanged(desk, before);
   });
 
@@ -584,7 +585,7 @@ describe("R19: the package must be fully in stock", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectNothingChanged(desk, before);
   });
 
@@ -614,7 +615,7 @@ describe("R19: the package must be fully in stock", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectNothingChanged(desk, before);
   });
 });
@@ -657,7 +658,7 @@ describe("R20: a successful ration subtracts exactly one package", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expectStock(desk, stock);
     expectNothingChanged(desk, before);
   });
@@ -849,7 +850,7 @@ describe("R15 carried into distribution: stock never goes below 0", () => {
 
     const error = expectRefused(desk.distribute(family.cnic, "2026-12-14"));
 
-    expect(error).toBe(SHORT_STOCK);
+    expect(error).toContain(SHORT_STOCK);
     expect(desk.getStock().flour).toBe(19);
     expectNothingChanged(desk, before);
   });

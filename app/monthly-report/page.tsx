@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { loadDesk } from "@/app/desk-storage";
 import {
   reportFilename,
   toCsv,
@@ -21,7 +21,7 @@ export default function MonthlyReportPage() {
   const [message, setMessage] = useState<Message | null>(null);
 
   useEffect(() => {
-    setDesk(loadDesk());
+    void (async () => { setDesk(await loadDesk()); })();
   }, []);
 
   if (!desk) {
@@ -33,16 +33,16 @@ export default function MonthlyReportPage() {
     );
   }
 
-  function generate(event: FormEvent<HTMLFormElement>) {
+  async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!desk) {
       return;
     }
 
     try {
-      const next = desk.getMonthlyReport(month);
-      // saveDesk keeps storage in sync with the desk object (no new data, but harmless).
-      saveDesk(desk);
+      const loaded = await loadDesk();
+      setDesk(loaded);
+      const next = loaded.getMonthlyReport(month);
       setReport(next);
       setReportMonth(month);
       setMessage(null);
@@ -90,14 +90,16 @@ export default function MonthlyReportPage() {
   return (
     <main>
       <h1>Monthly report</h1>
-      <p>See how many families were helped, what was used, and who still needs ration.</p>
+      <p className="page-description">Generate and download a monthly distribution report. See how many families were helped, what was used, and who still needs ration.</p>
 
+      <section className="card">
       <form onSubmit={generate}>
         <p>
           <label>
             Month (YYYY-MM)
             <br />
             <input
+              type="month"
               value={month}
               placeholder="2026-12"
               onChange={(event) => setMonth(event.target.value)}
@@ -108,6 +110,7 @@ export default function MonthlyReportPage() {
           <button type="submit">Generate report</button>
         </p>
       </form>
+      </section>
 
       {message ? (
         <p role={message.ok ? "status" : "alert"}>
@@ -116,7 +119,7 @@ export default function MonthlyReportPage() {
       ) : null}
 
       {report && rows && reportMonth ? (
-        <section>
+        <section className="card">
           <h2>Report for {rows.summary.month}</h2>
           <p>Families served: {rows.summary.familiesServed}</p>
           <p>
@@ -126,6 +129,7 @@ export default function MonthlyReportPage() {
           </p>
 
           <h3>Families served by area</h3>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -142,8 +146,10 @@ export default function MonthlyReportPage() {
               ))}
             </tbody>
           </table>
+          </div>
 
           <h3>Items used</h3>
+          <div className="table-wrap">
           <table>
             <thead>
               <tr>
@@ -162,11 +168,13 @@ export default function MonthlyReportPage() {
               ))}
             </tbody>
           </table>
+          </div>
 
           <h3>Eligible families who did not get ration</h3>
           {missedRows.length === 0 ? (
             <p>No eligible families missed ration in this month.</p>
           ) : (
+            <div className="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -187,6 +195,7 @@ export default function MonthlyReportPage() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </section>
       ) : null}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk, saveDesk } from "@/app/desk-storage";
+import { deskAction, loadDesk } from "@/app/desk-storage";
 import { toStockRows } from "@/app/stock/stock-view";
 import type { RationDesk } from "@/lib/ration-desk";
 
@@ -10,6 +10,9 @@ type Message = { ok: boolean; text: string };
 
 function numberOrNaN(value: string): number {
   return value.trim() === "" ? Number.NaN : Number(value);
+}
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, "");
 }
 
 export default function StockPage() {
@@ -20,7 +23,7 @@ export default function StockPage() {
   const [, refresh] = useState(0);
 
   useEffect(() => {
-    setDesk(loadDesk());
+    void (async () => { setDesk(await loadDesk()); })();
   }, []);
 
   if (!desk) {
@@ -34,20 +37,15 @@ export default function StockPage() {
 
   const rows = toStockRows(desk.getStock(), desk.getLowStockItems());
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) {
-      return;
-    }
-
-    const result = desk.addStock(item, numberOrNaN(quantity));
-
+    if (!desk) return;
+    const result = await deskAction<{ ok: boolean; error?: string }>({ type: "addStock", item, quantity: numberOrNaN(quantity) });
     if (!result.ok) {
-      setMessage({ ok: false, text: result.error });
+      setMessage({ ok: false, text: result.error || "Could not add stock." });
       return;
     }
-
-    saveDesk(desk);
+    setDesk(await loadDesk());
     setQuantity("");
     setMessage({ ok: true, text: "Stock added." });
     refresh((count) => count + 1);
@@ -56,32 +54,35 @@ export default function StockPage() {
   return (
     <main>
       <h1>Stock</h1>
-      <p>Quantities are whole units. A warning does not stop a handout.</p>
+      <p className="page-description">View current stock, see low items, and add stock. Quantities are whole units. Low stock is shown but does not block distribution.</p>
 
-      <section>
+      <section className="card">
         <h2>Current stock</h2>
+        <div className="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Item</th>
               <th>Unit</th>
               <th>Quantity</th>
-              <th>Warning</th>
+              <th>Status</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.item}>
+              <tr key={row.item} className={row.low ? "low-stock-row" : undefined} title={row.low ? "Running low" : undefined}>
                 <td>{row.label}</td>
                 <td>{row.unit}</td>
                 <td>{row.quantity}</td>
-                <td>{row.low ? "Running low" : ""}</td>
+                <td>{row.low ? <span className="low-stock-label" title="Running low">Running low</span> : <span className="muted">OK</span>}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       </section>
 
+      <section className="card">
       <form onSubmit={submit}>
         <h2>Add stock</h2>
         <p>
@@ -108,7 +109,7 @@ export default function StockPage() {
               value={quantity}
               inputMode="numeric"
               placeholder="1"
-              onChange={(event) => setQuantity(event.target.value)}
+              onChange={(event) => setQuantity(event.target.value.replace(/\D/g, ""))}
             />
           </label>
         </p>
@@ -116,6 +117,7 @@ export default function StockPage() {
           <button type="submit">Add stock</button>
         </p>
       </form>
+      </section>
 
       {message ? (
         <p role={message.ok ? "status" : "alert"}>

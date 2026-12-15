@@ -59,6 +59,7 @@ export type RationDesk = {
   getFamilies(): Family[];
   correctFamily(cnic: string, input: FamilyInput): Result<{ status: Status }>;
   addArea(name: string): Result;
+  renameArea(oldName: string, newName: string): Result;
   getAreas(): string[];
   addStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
@@ -247,6 +248,24 @@ function monthOf(date: string): string {
   return date.slice(0, 7);
 }
 
+const ITEM_UNITS: Record<Item, string> = {
+  flour: "kg",
+  rice: "kg",
+  sugar: "kg",
+  oil: "litre",
+  daal: "kg",
+};
+
+function shortStockMessage(stock: Record<Item, number>, pkg: Record<Item, number>): string {
+  const missing = ITEMS.flatMap((item) => {
+    const shortBy = pkg[item] - stock[item];
+    if (shortBy <= 0) return [];
+    return [`${item} ${shortBy} ${ITEM_UNITS[item]}`];
+  });
+  if (missing.length === 0) return "Not enough stock for this family's package";
+  return `Not enough stock for this family's package. Short: ${missing.join(", ")}.`;
+}
+
 /** Only a whole-number slip from 1 upward is usable, including after loading. */
 function parseSlip(value: unknown): number | undefined {
   if (typeof value !== "string" || !/^\d+$/.test(value)) {
@@ -400,10 +419,9 @@ export function createRationDesk(saved?: DeskData): RationDesk {
 
     // R19: package by size, stock must be enough
     const pkg = family.members <= 4 ? { ...PACKAGES.small } : { ...PACKAGES.large };
-    for (const item of ITEMS) {
-      if (state.stock[item] < pkg[item]) {
-        return { ok: false, error: "Not enough stock for this family's package" };
-      }
+    const short = ITEMS.some((item) => state.stock[item] < pkg[item]);
+    if (short) {
+      return { ok: false, error: shortStockMessage(state.stock, pkg) };
     }
 
     // R20/R21: subtract, assign slip, save snapshot
@@ -498,6 +516,37 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return { ok: true };
   }
 
+  function renameArea(oldName: string, newName: string): Result {
+    const from = oldName.trim();
+    const to = newName.trim();
+    const index = state.areas.indexOf(from);
+    if (index === -1) {
+      return { ok: false, error: "Area not found" };
+    }
+    if (to === "") {
+      return { ok: false, error: "Area name is required" };
+    }
+    if (to === from) {
+      return { ok: true };
+    }
+    if (state.areas.includes(to)) {
+      return { ok: false, error: "This area already exists" };
+    }
+
+    state.areas[index] = to;
+    for (const family of state.families) {
+      if (family.area === from) {
+        family.area = to;
+      }
+    }
+    for (const record of state.distributions) {
+      if (record.area === from) {
+        record.area = to;
+      }
+    }
+    return { ok: true };
+  }
+
   function addStock(item: string, quantity: number): Result {
     if (!isItem(item)) {
       return { ok: false, error: ITEM_ERROR };
@@ -583,6 +632,7 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     getFamilies: () => state.families.map((family) => ({ ...family })),
     correctFamily,
     addArea,
+    renameArea,
     getAreas: () => [...state.areas],
     addStock,
     getStock: () => ({ ...state.stock }),
