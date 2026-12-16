@@ -14,16 +14,18 @@ It keeps records for areas/families, checks stock before handout, and generates 
 - [x] Feature 3: Distribution day
 - [x] Feature 4: Monthly report
 - [x] Change 1 (UI polish + UI refinements)
-- [ ] Change 2
+- [x] Change 2 (login, roles, verification, protected API actions)
 - [x] Optional level 2: database (Drizzle + PostgreSQL, Docker local / Neon-ready)
-- [ ] Optional level 3: login
+- [x] Optional level 3: login
 
 ## How to run it
 ```
 npm install
 cp .env.example .env
-# start local Postgres (Docker) or set DATABASE_URL to an existing Postgres DB
-docker compose up -d
+# set DATABASE_URL to your local Postgres (Docker or existing Postgres)
+# keep real passwords local; do not commit .env
+# set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in .env for the first admin
+docker compose up -d   # optional, if using Docker Postgres
 npm run db:push
 npm run db:seed
 npm run dev
