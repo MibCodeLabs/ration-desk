@@ -408,3 +408,15 @@ a:focus-visible {
 .secondary-button { background: #fff; color: var(--text); border-color: #bfcac4; }
 .secondary-button:hover { background: #f7f9f8; border-color: #8ea096; }
 .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,1px,1px); white-space:nowrap; border:0; }
+
+.user-bar { display:flex; gap:10px; align-items:center; margin-left:auto; flex-wrap:wrap; }
+.user-meta { color: var(--muted); font-size: 14px; }
+.inline-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.actions-cell { display:flex; gap:8px; flex-wrap:wrap; }
+.secondary-button { background:#fff; color:var(--text); border:1px solid var(--line); }
+.danger { border-color:#e8b9b6; }
+@media print {
+  .site-header, .no-print { display:none !important; }
+  body { background:white; }
+  .card { box-shadow:none; }
+}

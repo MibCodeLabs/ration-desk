@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePageAccess } from "@/app/auth-guard";
 
 const SECTIONS = [
   {
@@ -28,7 +29,9 @@ const SECTIONS = [
   },
 ] as const;
 
-export default function Home() {
+export default async function Home() {
+  await requirePageAccess(["volunteer", "supervisor", "admin"]);
+
   return (
     <main>
       <section className="page-intro">

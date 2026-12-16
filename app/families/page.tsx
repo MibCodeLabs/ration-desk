@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { deskAction, loadDesk } from "@/app/desk-storage";
+import { deskAction, loadDesk, getMe, type SessionUser } from "@/app/desk-storage";
 import { STATUS_LABEL } from "@/app/families/status-label";
 import { toFamilyView } from "@/app/families/family-view";
 import { formatCnicInput } from "@/app/distribution/distribution-view";
@@ -50,18 +50,26 @@ function toInput(values: FormValues): FamilyInput {
 
 export default function FamiliesPage() {
   const [desk, setDesk] = useState<RationDesk | null>(null);
+  const [me, setMe] = useState<SessionUser | null>(null);
   const [values, setValues] = useState<FormValues>(EMPTY_FORM);
-  const [correcting, setCorrecting] = useState<{ cnic: string; maskedCnic: string } | null>(
-    null,
-  );
+  const [correcting, setCorrecting] = useState<{
+    familyRef?: string;
+    cnic?: string;
+    maskedCnic: string;
+  } | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [, refresh] = useState(0);
 
   useEffect(() => {
     void (async () => {
-      const loaded = await loadDesk();
-      setDesk(loaded);
-      setValues((current) => ({ ...current, area: loaded.getAreas()[0] ?? "" }));
+      try {
+        const [loaded, user] = await Promise.all([loadDesk(), getMe().catch(() => null)]);
+        setDesk(loaded);
+        setMe(user);
+        setValues((current) => ({ ...current, area: loaded.getAreas()[0] ?? "" }));
+      } catch (e) {
+        setMessage({ ok: false, text: e instanceof Error ? e.message : "Could not load desk." });
+      }
     })();
   }, []);
 
@@ -69,7 +77,7 @@ export default function FamiliesPage() {
     return (
       <main>
         <h1>Families</h1>
-        <p>Loading…</p>
+        {message ? <p role={message.ok ? "status" : "alert"}>{message.text}</p> : <p>Loading…</p>}
       </main>
     );
   }
@@ -95,16 +103,24 @@ export default function FamiliesPage() {
     const input: FamilyInput = {
       ...toInput(values),
       cnic:
-        correcting && values.cnic.trim() === "" ? correcting.cnic : values.cnic,
+        correcting && values.cnic.trim() === "" ? (correcting.cnic ?? "") : values.cnic,
     };
 
+    type ActionResult = { ok: true; status: Family["status"] } | { ok: false; error: string };
+
     const result = correcting
-      ? await deskAction<{ ok: true; status: Family["status"] } | { ok: false; error: string }>({
-          type: "correctFamily",
-          cnic: correcting.cnic,
-          input,
-        })
-      : await deskAction<{ ok: true; status: Family["status"] } | { ok: false; error: string }>({
+      ? correcting.familyRef
+        ? await deskAction<ActionResult>({
+            type: "correctFamily",
+            familyRef: correcting.familyRef,
+            input,
+          })
+        : await deskAction<ActionResult>({
+            type: "correctFamily",
+            cnic: correcting.cnic,
+            input,
+          })
+      : await deskAction<ActionResult>({
           type: "registerFamily",
           input,
         });
@@ -128,9 +144,11 @@ export default function FamiliesPage() {
   }
 
   function startCorrection(family: Family) {
+    const view = toFamilyView(family);
     setCorrecting({
-      cnic: family.cnic,
-      maskedCnic: toFamilyView(family).maskedCnic,
+      familyRef: view.familyRef,
+      cnic: "cnic" in family ? family.cnic : undefined,
+      maskedCnic: view.maskedCnic,
     });
     setValues({
       name: family.name,

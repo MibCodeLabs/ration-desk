@@ -23,14 +23,17 @@ export default function StockPage() {
   const [, refresh] = useState(0);
 
   useEffect(() => {
-    void (async () => { setDesk(await loadDesk()); })();
+    void (async () => {
+      try { setDesk(await loadDesk()); }
+      catch (e) { setMessage({ ok: false, text: e instanceof Error ? e.message : "Could not load desk." }); }
+    })();
   }, []);
 
   if (!desk) {
     return (
       <main>
         <h1>Stock</h1>
-        <p>Loading…</p>
+        {message ? <p role={message.ok ? "status" : "alert"}>{message.text}</p> : <p>Loading…</p>}
       </main>
     );
   }

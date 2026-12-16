@@ -2,49 +2,53 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { loadDesk } from "@/app/desk-storage";
+import { loadReport, loadDesk } from "@/app/desk-storage";
 import {
   reportFilename,
   toCsv,
   toMissedFamilyRows,
+  toReportMonth,
   toReportRows,
 } from "@/app/monthly-report/report-view";
-import type { MonthlyReport, RationDesk } from "@/lib/ration-desk";
+import type { RationDesk } from "@/lib/ration-desk";
+import type { SafeMonthlyReport } from "@/app/api/desk-view";
 
 type Message = { ok: boolean; text: string };
 
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = Array.from({ length: 6 }, (_, index) => String(CURRENT_YEAR - index));
+const MONTHS = Array.from({ length: 12 }, (_, index) => String(index + 1));
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 export default function MonthlyReportPage() {
   const [desk, setDesk] = useState<RationDesk | null>(null);
-  const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
+  const [monthNumber, setMonthNumber] = useState("");
   const [reportMonth, setReportMonth] = useState<string | null>(null);
-  const [report, setReport] = useState<MonthlyReport | null>(null);
+  const [report, setReport] = useState<SafeMonthlyReport | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
 
   useEffect(() => {
-    void (async () => { setDesk(await loadDesk()); })();
+    void (async () => {
+      try { setDesk(await loadDesk()); } catch (e) { setMessage({ ok: false, text: e instanceof Error ? e.message : "Could not load desk." }); }
+    })();
   }, []);
-
-  if (!desk) {
-    return (
-      <main>
-        <h1>Monthly report</h1>
-        <p>Loading…</p>
-      </main>
-    );
-  }
 
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!desk) {
-      return;
-    }
-
     try {
-      const loaded = await loadDesk();
-      setDesk(loaded);
-      const next = loaded.getMonthlyReport(month);
-      setReport(next);
-      setReportMonth(month);
+      const selected = toReportMonth(year, monthNumber);
+      const result = await loadReport(selected);
+      if (!result.ok || !result.report) {
+        setReport(null);
+        setReportMonth(null);
+        setMessage({ ok: false, text: (result as { error?: string }).error || "Could not generate report." });
+        return;
+      }
+      const loaded = await loadDesk().catch(() => null);
+      if (loaded) setDesk(loaded);
+      setReport(result.report as SafeMonthlyReport);
+      setReportMonth(selected);
       setMessage(null);
     } catch (error) {
       const text =
@@ -58,30 +62,20 @@ export default function MonthlyReportPage() {
   }
 
   function download() {
-    if (!report || !reportMonth || !desk) {
+    if (!report || !desk || !reportMonth) {
       return;
     }
-    try {
-      const missedRows = toMissedFamilyRows(report, desk);
-      const csv = toCsv(report, missedRows, reportMonth);
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = reportFilename(reportMonth);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      const text =
-        error instanceof Error && error.message.trim() !== ""
-          ? error.message
-          : "Report could not be downloaded. Please try again.";
-      setMessage({ ok: false, text });
-      setReport(null);
-      setReportMonth(null);
-    }
+    const missedRows = toMissedFamilyRows(report, desk);
+    const csv = toCsv(report, missedRows, reportMonth);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = reportFilename(reportMonth);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   }
 
   const rows = report && reportMonth ? toReportRows(report, reportMonth) : null;
@@ -90,20 +84,28 @@ export default function MonthlyReportPage() {
   return (
     <main>
       <h1>Monthly report</h1>
-      <p className="page-description">Generate and download a monthly distribution report. See how many families were helped, what was used, and who still needs ration.</p>
+      <p className="page-description">Generate and download a monthly distribution report.</p>
 
       <section className="card">
       <form onSubmit={generate}>
+        <h2>Generate report</h2>
         <p>
           <label>
-            Month (YYYY-MM)
+            Year
             <br />
-            <input
-              type="month"
-              value={month}
-              placeholder="2026-12"
-              onChange={(event) => setMonth(event.target.value)}
-            />
+            <select value={year} onChange={(event) => setYear(event.target.value)}>
+              <option value="">Choose year</option>
+              {YEARS.map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          {" "}
+          <label>
+            Month
+            <br />
+            <select value={monthNumber} onChange={(event) => setMonthNumber(event.target.value)}>
+              <option value="">Choose month</option>
+              {MONTHS.map((value) => <option key={value} value={value}>{MONTH_NAMES[Number(value) - 1]}</option>)}
+            </select>
           </label>
         </p>
         <p>
@@ -118,17 +120,17 @@ export default function MonthlyReportPage() {
         </p>
       ) : null}
 
-      {report && rows && reportMonth ? (
+      {rows ? (
         <section className="card">
           <h2>Report for {rows.summary.month}</h2>
           <p>Families served: {rows.summary.familiesServed}</p>
           <p>
             <button type="button" onClick={download}>
-              Download CSV
+              Download report CSV
             </button>
           </p>
 
-          <h3>Families served by area</h3>
+          <h3>By area</h3>
           <div className="table-wrap">
           <table>
             <thead>
@@ -148,31 +150,29 @@ export default function MonthlyReportPage() {
           </table>
           </div>
 
-          <h3>Items used</h3>
+          <h3>Stock used</h3>
           <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Item</th>
-                <th>Quantity used</th>
-                <th>Unit</th>
+                <th>Used</th>
               </tr>
             </thead>
             <tbody>
               {rows.itemsUsed.map((row) => (
                 <tr key={row.item}>
                   <td>{row.item}</td>
-                  <td>{row.quantityUsed}</td>
-                  <td>{row.unit}</td>
+                  <td>{row.quantityUsed} {row.unit}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           </div>
 
-          <h3>Eligible families who did not get ration</h3>
+          <h3>Eligible families not served</h3>
           {missedRows.length === 0 ? (
-            <p>No eligible families missed ration in this month.</p>
+            <p>None.</p>
           ) : (
             <div className="table-wrap">
             <table>

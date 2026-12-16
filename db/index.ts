@@ -19,3 +19,10 @@ function getPool() {
 export function getDb() {
   return drizzle(getPool(), { schema });
 }
+
+export async function closeDb() {
+  if (pool) {
+    await pool.end();
+    pool = undefined;
+  }
+}

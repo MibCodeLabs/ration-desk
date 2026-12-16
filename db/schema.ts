@@ -85,3 +85,30 @@ export const desksRelations = relations(desks, ({ many }) => ({
   stock: many(stock),
   distributions: many(distributions),
 }));
+
+export const users = pgTable(
+  "users",
+  {
+    id: serial("id").primaryKey(),
+    deskId: text("desk_id")
+      .notNull()
+      .references(() => desks.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    passwordHash: text("password_hash").notNull(),
+    role: text("role").notNull(), // volunteer | supervisor | admin
+    status: text("status").notNull(), // unverified | verified
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [uniqueIndex("users_desk_email_uq").on(table.deskId, table.email)],
+);
+
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  deskId: text("desk_id")
+    .notNull()
+    .references(() => desks.id, { onDelete: "cascade" }),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: text("expires_at").notNull(),
+});
