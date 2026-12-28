@@ -164,8 +164,15 @@ Notes:
 - Plan: `specs/06-db-and-ui-refinement/plan.md`
 
 - [x] 1 (R114-R117): Confirm spec/plan/tasks and commit docs before implementation | Files: `specs/06-db-and-ui-refinement/*` | Done when: docs committed.
-- [ ] 2 (R114-R117): Write failing tests for every acceptance criterion | Files: `tests/14-post-review-ui-fixes.test.ts` | Done when: tests fail for the expected reason.
-- [ ] 3 (R114,R115): Add `todayIso`, `packageSizeForMembers` and `escapeHtml`; default date, show slip date/size, fix placeholder and escape printed slip HTML | Files: `app/distribution/distribution-view.ts`, `app/distribution/page.tsx` | Done when: R114 and R115 tests pass.
-- [ ] 4 (R116,R117): Filter home cards by role and remove fixed auth error prefixes | Files: `app/page.tsx`, `app/login/page.tsx`, `app/register/page.tsx` | Done when: R116 and R117 tests pass.
-- [ ] 5 (R114-R117): Finalize README live link/labels, run tests/build and mark tasks complete | Files: `README.md`, `specs/06-db-and-ui-refinement/tasks.md` | Done when: `npm test` and `npm run build` pass.
+- [x] 2 (R114-R117): Write failing tests for every acceptance criterion | Files: `tests/14-post-review-ui-fixes.test.ts` | Done when: tests fail for the expected reason.
+- [x] 3 (R114,R115): Add `todayIso`, `packageSizeForMembers` and `escapeHtml`; default date, show slip date/size, fix placeholder and escape printed slip HTML | Files: `app/distribution/distribution-view.ts`, `app/distribution/page.tsx` | Done when: R114 and R115 tests pass.
+- [x] 4 (R116,R117): Filter home cards by role and remove fixed auth error prefixes | Files: `app/page.tsx`, `app/login/page.tsx`, `app/register/page.tsx` | Done when: R116 and R117 tests pass.
+- [x] 5 (R114-R117): Finalize README live link/labels, run tests/build and mark tasks complete | Files: `README.md`, `specs/06-db-and-ui-refinement/tasks.md` | Done when: `npm test` and `npm run build` pass.
+
+### Verification note
+
+- Wrote 7 failing tests first for R114-a to R117-a before any implementation.
+- Distribution date defaults to local today after mount; slip shows date and package size; CNIC placeholder matches dashed format; printed slip escapes family name, area, date and masked CNIC.
+- Home cards and auth error text match role permissions and server messages.
+- README finalized with live app link and accurate Change 1 label; roll no kept redacted.
 

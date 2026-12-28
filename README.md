@@ -1,8 +1,6 @@
 # Ration Desk
 
-<!-- Fill this in at the end. Keep it short. -->
-
-**Live app:** (add Vercel link)
+**Live app:** https://ration-desk-pink.vercel.app/
 
 ## What it does
 Ration Desk helps a welfare desk manage family registration, eligibility, stock, and monthly ration distribution.
@@ -13,7 +11,7 @@ It keeps records for areas/families, checks stock before handout, and generates 
 - [x] Feature 2: Stock
 - [x] Feature 3: Distribution day
 - [x] Feature 4: Monthly report
-- [x] Change 1 (UI polish + UI refinements)
+- [x] Change 1 (database addition + UI refinement)
 - [x] Change 2 (login, roles, verification, protected API actions)
 - [x] Optional level 2: database (Drizzle + PostgreSQL, Docker local / Neon-ready)
 - [x] Optional level 3: login
