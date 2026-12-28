@@ -42,6 +42,16 @@ export type MonthlyReport = {
 /** All saved data. The page saves this (for example in localStorage) and gives it back next time. */
 export type DeskData = unknown;
 
+export type DistributionRecord = {
+  slip: string;
+  cnic: string;
+  name: string;
+  area: string;
+  members: number;
+  date: string;
+  package: Record<Item, number>;
+};
+
 /**
  * A desk: the Feature 1 contract plus the methods for later features.
  *
@@ -60,11 +70,13 @@ export type RationDesk = {
   correctFamily(cnic: string, input: FamilyInput): Result<{ status: Status }>;
   addArea(name: string): Result;
   renameArea(oldName: string, newName: string): Result;
+  removeArea(name: string): Result;
   getAreas(): string[];
   addStock(item: string, quantity: number): Result;
   getStock(): Record<Item, number>;
   getLowStockItems(): Item[];
   distribute(cnic: string, date: string): Result<{ slip: string; package: Record<Item, number> }>; // date like "2026-12-14"
+  getDistributions(): DistributionRecord[];
   getMonthlyReport(month: string): MonthlyReport; // month like "2026-12"
   getData(): DeskData;
 };
@@ -92,16 +104,6 @@ function statusFor(members: number, income: number): Status {
   }
   return "not_eligible";
 }
-
-type DistributionRecord = {
-  slip: string;
-  cnic: string;
-  name: string;
-  area: string;
-  members: number;
-  date: string;
-  package: Record<Item, number>;
-};
 
 type DeskState = {
   areas: string[];
@@ -547,6 +549,21 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     return { ok: true };
   }
 
+  function removeArea(name: string): Result {
+    const area = name.trim();
+    const index = state.areas.indexOf(area);
+    if (index === -1) {
+      return { ok: false, error: "Area not found" };
+    }
+    const usedByFamily = state.families.some((family) => family.area === area);
+    const usedByDistribution = state.distributions.some((record) => record.area === area);
+    if (usedByFamily || usedByDistribution) {
+      return { ok: false, error: "Area cannot be removed while families or distributions are associated with it" };
+    }
+    state.areas.splice(index, 1);
+    return { ok: true };
+  }
+
   function addStock(item: string, quantity: number): Result {
     if (!isItem(item)) {
       return { ok: false, error: ITEM_ERROR };
@@ -633,11 +650,17 @@ export function createRationDesk(saved?: DeskData): RationDesk {
     correctFamily,
     addArea,
     renameArea,
+    removeArea,
     getAreas: () => [...state.areas],
     addStock,
     getStock: () => ({ ...state.stock }),
     getLowStockItems,
     distribute,
+    getDistributions: () =>
+      state.distributions.map((record) => ({
+        ...record,
+        package: { ...record.package },
+      })),
     getMonthlyReport,
     getData: () => ({
       ...state.rest,

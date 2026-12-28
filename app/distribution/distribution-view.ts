@@ -60,3 +60,26 @@ export function formatCnicInput(value: string): string {
   }
   return `${digits.slice(0, 5)}-${digits.slice(5, 12)}-${digits.slice(12)}`;
 }
+
+/** Local calendar date in YYYY-MM-DD form, for the date field default (R114). */
+export function todayIso(now = new Date()): string {
+  const year = String(now.getFullYear()).padStart(4, "0");
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+/** R13: package size from the member count only. */
+export function packageSizeForMembers(members: number): PackageSize {
+  return members <= 4 ? "small" : "large";
+}
+
+/** Escapes user-supplied text before it is written into the printed slip HTML (R115). */
+export function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}

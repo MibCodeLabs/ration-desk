@@ -1,5 +1,6 @@
 import { maskCnic } from "@/lib/ration-desk";
-import type { Item, MonthlyReport, RationDesk } from "@/lib/ration-desk";
+import type { SafeFamily } from "@/app/api/desk-view";
+import type { Family, Item, MonthlyReport } from "@/lib/ration-desk";
 
 export type MissedFamilyRow = {
   name: string;
@@ -12,6 +13,13 @@ export type ReportRows = {
   summary: { month: string; familiesServed: number };
   byArea: { area: string; familiesServed: number }[];
   itemsUsed: { item: Item; quantityUsed: number; unit: "kg" | "litres" }[];
+};
+
+type ReportFamily = Family | SafeFamily;
+
+type FamilyLookup = {
+  getFamily?: (cnic: string) => Family | undefined;
+  getFamilies?: () => ReportFamily[];
 };
 
 const ITEM_ORDER: Item[] = ["flour", "rice", "sugar", "oil", "daal"];
@@ -32,6 +40,21 @@ export function reportFilename(month: string): string {
   return `ration-report-${month}.csv`;
 }
 
+/** Combines the year and month selectors into the YYYY-MM value the app uses. */
+export function toReportMonth(year: string, month: string): string {
+  if (!/^\d{4}$/.test(year.trim())) {
+    throw new Error("Choose a four-digit year");
+  }
+  if (!/^\d{1,2}$/.test(month.trim())) {
+    throw new Error("Choose a month from 1 to 12");
+  }
+  const number = Number(month);
+  if (!Number.isInteger(number) || number < 1 || number > 12) {
+    throw new Error("Choose a month from 1 to 12");
+  }
+  return `${year.trim()}-${String(number).padStart(2, "0")}`;
+}
+
 export function toReportRows(report: MonthlyReport, month: string): ReportRows {
   return {
     summary: { month, familiesServed: report.familiesServed },
@@ -47,19 +70,33 @@ export function toReportRows(report: MonthlyReport, month: string): ReportRows {
   };
 }
 
+function maskedCnicFor(family: ReportFamily): string {
+  return "maskedCnic" in family ? family.maskedCnic : maskCnic(family.cnic);
+}
+
+function findFamily(identifier: string, desk: FamilyLookup): ReportFamily | undefined {
+  const families = desk.getFamilies?.() ?? [];
+  const match = families.find((family) => {
+    if ("cnic" in family && family.cnic === identifier) return true;
+    return maskedCnicFor(family) === identifier;
+  });
+  if (match) return match;
+  return desk.getFamily?.(identifier);
+}
+
 export function toMissedFamilyRows(
   report: MonthlyReport,
-  desk: Pick<RationDesk, "getFamily">,
+  desk: FamilyLookup,
 ): MissedFamilyRow[] {
   const rows: MissedFamilyRow[] = [];
-  for (const cnic of report.notServed) {
-    const family = desk.getFamily(cnic);
+  for (const identifier of report.notServed) {
+    const family = findFamily(identifier, desk);
     if (!family) {
       continue;
     }
     rows.push({
       name: family.name,
-      cnic: maskCnic(family.cnic),
+      cnic: maskedCnicFor(family),
       area: family.area,
       phone: family.phone,
     });

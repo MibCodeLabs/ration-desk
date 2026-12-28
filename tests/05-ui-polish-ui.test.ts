@@ -135,8 +135,11 @@ describe("R35/R37/R38/R39: UI refinements", () => {
     expect(css).toMatch(/\.low-stock-row|\.low-stock/);
   });
 
-  it("R37-a: monthly report uses month picker", () => {
-    expect(report).toContain('type="month"');
+  it("R37-a: monthly report uses separate year and month selectors", () => {
+    expect(report).not.toContain('type="month"');
+    expect(report).toContain("<select");
+    expect(report).toMatch(/Choose year/);
+    expect(report).toMatch(/Choose month/);
   });
 
   it("R38-a: screens show short purpose descriptions", () => {
