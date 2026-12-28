@@ -157,3 +157,15 @@ Notes:
 - One-off DB-smoke docs containing a literal password were removed.
 - `npm test -- --run`: 16 files passed, 284 tests passed.
 - `npm run build`: passed.
+
+## Feature 14 — Post-review UI and slip fixes
+
+- Spec: `specs/06-db-and-ui-refinement/spec.md`
+- Plan: `specs/06-db-and-ui-refinement/plan.md`
+
+- [x] 1 (R114-R117): Confirm spec/plan/tasks and commit docs before implementation | Files: `specs/06-db-and-ui-refinement/*` | Done when: docs committed.
+- [ ] 2 (R114-R117): Write failing tests for every acceptance criterion | Files: `tests/14-post-review-ui-fixes.test.ts` | Done when: tests fail for the expected reason.
+- [ ] 3 (R114,R115): Add `todayIso`, `packageSizeForMembers` and `escapeHtml`; default date, show slip date/size, fix placeholder and escape printed slip HTML | Files: `app/distribution/distribution-view.ts`, `app/distribution/page.tsx` | Done when: R114 and R115 tests pass.
+- [ ] 4 (R116,R117): Filter home cards by role and remove fixed auth error prefixes | Files: `app/page.tsx`, `app/login/page.tsx`, `app/register/page.tsx` | Done when: R116 and R117 tests pass.
+- [ ] 5 (R114-R117): Finalize README live link/labels, run tests/build and mark tasks complete | Files: `README.md`, `specs/06-db-and-ui-refinement/tasks.md` | Done when: `npm test` and `npm run build` pass.
+

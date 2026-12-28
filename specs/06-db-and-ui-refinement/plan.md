@@ -388,3 +388,21 @@ Allowed role sets:
 6. Remove admin promotion from the users screen and refuse it in the API (R110).
 7. Remove the one-off local DB smoke documentation that contains a literal password (R112); leave supervisor area behavior unchanged and prove it with tests (R111).
 8. Run tests and build, record verification, then clean up branch history by squashing status-only commits and dropping the removed smoke docs.
+
+## Feature 14 — Post-review UI and slip fixes
+
+- Spec: `specs/06-db-and-ui-refinement/spec.md`
+
+| File | Change | Purpose |
+|---|---|---|
+| `app/distribution/distribution-view.ts` | add | `todayIso`, `packageSizeForMembers`, `escapeHtml` pure helpers |
+| `app/distribution/page.tsx` | change | Default date after mount, show slip date/size, fix CNIC placeholder, escape printed slip text |
+| `app/page.tsx` | change | Filter home cards by role |
+| `app/login/page.tsx`, `app/register/page.tsx` | change | Show server error without fixed prefix |
+| `README.md` | change | Add live link, remove placeholder comment, fix Change 1 label |
+| `tests/14-post-review-ui-fixes.test.ts` | new | One test per criterion R114-a to R117-a |
+
+### Verification
+
+- `npm test` and `npm run build`.
+

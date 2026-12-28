@@ -573,3 +573,33 @@ Fix defects found after review and add the requested month-selection and user-ro
 ### 4. Change log
 
 - v1 (2026-12-16): first version, covering review fixes and requested UI/role changes.
+
+## Feature 14 — Post-review UI and slip fixes
+
+- Source: `specs/06-db-and-ui-refinement/spec.md` (status: Checked)
+
+### 1. Goal
+
+Make the distribution screen and home cards show the right information, and prevent unescaped user text in printed slips.
+
+### 2. Rules
+
+- R114: The distribution date defaults to today's date in local YYYY-MM-DD form, set after mount so the page does not cause a hydration mismatch.
+- R115: The slip shown on screen includes the date and the package size (Small or Large); the CNIC placeholder matches the dashed CNIC format; user-supplied text is escaped before being written into the printed slip HTML.
+- R116: The home page shows only the section cards the signed-in user's role is allowed to open, matching the navigation.
+- R117: Sign-in and registration errors are shown as received from the server, without a fixed "Not signed in." or "Not registered." prefix.
+
+### 3. Acceptance criteria
+
+- R114-a: Given a local date of 2026-12-28, when `todayIso()` is called, then it returns "2026-12-28".
+- R114-b: Given the Distribution screen is loaded, when the date state is initialised, then it uses `todayIso()` inside `useEffect` rather than an empty string.
+- R115-a: Given a name containing `<script>` and quotes, when `escapeHtml()` is called, then `<`, `>`, `"`, `'` and `&` are escaped, and `printSlip()` uses it for family name and area.
+- R115-b: Given a successful distribution, when the slip card renders, then it shows the date and the package size ("Small" or "Large"), and the CNIC input placeholder is "42101-1234567-1".
+- R115-c: Given family sizes 4 and 5, when `packageSizeForMembers()` is called, then 4 returns "small" and 5 returns "large".
+- R116-a: Given a verified volunteer, when the home page renders, then the Monthly report card is not shown; given a supervisor or admin, it is shown.
+- R117-a: Given a refused sign-in or registration, when the error is displayed, then no fixed "Not signed in." or "Not registered." prefix is added.
+
+### 4. Change log
+
+- v1 (2026-12-28): first version for post-review UI and slip fixes.
+
