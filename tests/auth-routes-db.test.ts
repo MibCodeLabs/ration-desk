@@ -37,7 +37,10 @@ vi.mock("next/headers", () => ({
 const TEST_DB = "ration_test";
 const TEST_PORT = 55432;
 const TEST_URL = `postgres://postgres@127.0.0.1:${TEST_PORT}/${TEST_DB}`;
-const PG_BIN = "/usr/lib/postgresql/14/bin";
+const PG_VERSIONS = fs.existsSync("/usr/lib/postgresql")
+  ? fs.readdirSync("/usr/lib/postgresql").sort((a, b) => Number(b) - Number(a))
+  : [];
+const PG_BIN = `/usr/lib/postgresql/${PG_VERSIONS[0] ?? "14"}/bin`;
 const TMP = "/tmp/opencode/pgtest-auth-routes";
 
 let pool: Pool;
@@ -46,7 +49,7 @@ let pgStarted = false;
 
 function run(bin: string, args: string[], env?: NodeJS.ProcessEnv) {
   const r = spawnSync(bin, args, { encoding: "utf8", env: { ...process.env, ...env } });
-  if (r.status !== 0) throw new Error([r.stdout, r.stderr].filter(Boolean).join("\n") || `${bin} failed`);
+  if (r.status !== 0) throw new Error(r.error?.message || [r.stdout, r.stderr].filter(Boolean).join("\n") || `${bin} failed`);
   return r.stdout;
 }
 
