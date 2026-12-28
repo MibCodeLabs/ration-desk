@@ -42,7 +42,7 @@ export default function LoginPage() {
           <p><button type="submit">Sign in</button></p>
         </form>
       </section>
-      {message ? <p role="alert">Not signed in. {message}</p> : null}
+      {message ? <p role="alert">{message}</p> : null}
       <p>No account? <Link href="/register">Register</Link></p>
     </main>
   );

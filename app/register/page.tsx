@@ -38,7 +38,7 @@ export default function RegisterPage() {
           <p><button type="submit">Register</button></p>
         </form>
       </section>
-      {message ? <p role="alert">Not registered. {message}</p> : null}
+      {message ? <p role="alert">{message}</p> : null}
       <p>Already have an account? <Link href="/login">Sign in</Link></p>
     </main>
   );

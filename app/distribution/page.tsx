@@ -4,10 +4,13 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { deskAction, loadDesk, loadDistributions } from "@/app/desk-storage";
 import {
+  escapeHtml,
   formatCnicInput,
   maskFamilyCnic,
+  packageSizeForMembers,
   toAllPackageSizes,
   toPackageRows,
+  todayIso,
 } from "@/app/distribution/distribution-view";
 import { toStockRows } from "@/app/stock/stock-view";
 import type { Item, RationDesk } from "@/lib/ration-desk";
@@ -49,17 +52,25 @@ export default function DistributionPage() {
     }
   }
 
-  useEffect(() => { void reload(); }, []);
+  useEffect(() => {
+    setDate(todayIso());
+    void reload();
+  }, []);
 
   function printSlip(slip: { slip: string; date: string; name: string; maskedCnic: string; area: string; members: number; package: Record<Item, number> }) {
     const rows = toPackageRows(slip.package).map((r) => `<tr><td>${r.label}</td><td>${r.amount}</td></tr>`).join("");
-    const html = `<!doctype html><html><head><title>Slip ${slip.slip}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;text-align:left}h1{margin:0 0 8px}</style></head><body>
-      <h1>Ration Slip ${slip.slip}</h1>
-      <p><strong>Date:</strong> ${slip.date}</p>
-      <p><strong>Family:</strong> ${slip.name}</p>
-      <p><strong>CNIC:</strong> ${slip.maskedCnic}</p>
-      <p><strong>Area:</strong> ${slip.area}</p>
-      <p><strong>Members:</strong> ${slip.members}</p>
+    const date = escapeHtml(slip.date);
+    const name = escapeHtml(slip.name);
+    const maskedCnic = escapeHtml(slip.maskedCnic);
+    const area = escapeHtml(slip.area);
+    const size = packageSizeForMembers(slip.members) === "small" ? "Small" : "Large";
+    const html = `<!doctype html><html><head><title>Slip ${escapeHtml(slip.slip)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#111}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #ccc;padding:8px;text-align:left}h1{margin:0 0 8px}</style></head><body>
+      <h1>Ration Slip ${escapeHtml(slip.slip)}</h1>
+      <p><strong>Date:</strong> ${date}</p>
+      <p><strong>Family:</strong> ${name}</p>
+      <p><strong>CNIC:</strong> ${maskedCnic}</p>
+      <p><strong>Area:</strong> ${area}</p>
+      <p><strong>Members:</strong> ${slip.members} (${size} package)</p>
       <table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table>
       <script>window.onload=()=>{window.print();}</script></body></html>`;
     const win = window.open("", "_blank", "width=700,height=800");
@@ -108,7 +119,7 @@ export default function DistributionPage() {
       <section className="card">
       <form onSubmit={submit}>
         <h2>Give ration</h2>
-        <p><label>CNIC<br /><input value={cnic} placeholder="4210112345671" onChange={(event) => setCnic(formatCnicInput(event.target.value))} /></label></p>
+        <p><label>CNIC<br /><input value={cnic} placeholder="42101-1234567-1" onChange={(event) => setCnic(formatCnicInput(event.target.value))} /></label></p>
         <p><label>Date (YYYY-MM-DD)<br /><input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label></p>
         <p><button type="submit">Give ration</button></p>
       </form>
@@ -131,10 +142,12 @@ export default function DistributionPage() {
       {success ? (
         <section className="card">
           <h2>Slip {success.slip}</h2>
+          <p>Date: {success.date}</p>
           <p>Family: {success.familyName}</p>
           <p>CNIC: {success.maskedCnic}</p>
           <p>Area: {success.area}</p>
           <p>Members: {success.members}</p>
+          <p>Package: {packageSizeForMembers(success.members) === "small" ? "Small (1 to 4 members)" : "Large (5 or more members)"}</p>
           <p><button type="button" onClick={() => printSlip({ slip: success.slip, date: success.date, name: success.familyName, maskedCnic: success.maskedCnic, area: success.area, members: success.members, package: success.package })}>Print slip</button></p>
           <div className="table-wrap"><table><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>
             {toPackageRows(success.package).map((row) => (<tr key={row.item}><td>{row.label}</td><td>{row.amount}</td></tr>))}

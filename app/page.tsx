@@ -26,11 +26,17 @@ const SECTIONS = [
     href: "/monthly-report",
     title: "Monthly report",
     description: "Review monthly distributions and download the CSV report.",
+    roles: ["supervisor", "admin"] as const,
   },
 ] as const;
 
 export default async function Home() {
-  await requirePageAccess(["volunteer", "supervisor", "admin"]);
+  const user = await requirePageAccess(["volunteer", "supervisor", "admin"]);
+  const sections = SECTIONS.filter(
+    (section) =>
+      !("roles" in section) ||
+      (section.roles as readonly string[]).includes(user.role),
+  );
 
   return (
     <main>
@@ -44,7 +50,7 @@ export default async function Home() {
       </section>
 
       <section className="card-grid" aria-label="Desk sections">
-        {SECTIONS.map((section) => (
+        {sections.map((section) => (
           <Link key={section.href} className="card card-link" href={section.href}>
             <h2>{section.title}</h2>
             <p>{section.description}</p>
